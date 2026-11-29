@@ -40,7 +40,8 @@ struct Player {
     bool takeDamage(int amount, Vector2 from);
 
     Vector2 center() const { return {box.x + box.width / 2, box.y + box.height / 2}; }
-    Vector2 shoulder() const { return {box.x + box.width / 2, box.y + (crouching ? 12.0f : 18.0f)}; }
+    // Hombro: a 40 px de los pies de pie y a 20 px agachado (coincide con el dibujo de art.cpp)
+    Vector2 shoulder() const { return {box.x + box.width / 2, box.y + 18}; }
     Vector2 gunTip() const;                            // punta del arma (de ahí salen las balas)
     Vector2 feet()   const { return {box.x + box.width / 2, box.y + box.height}; }
 };

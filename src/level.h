@@ -51,8 +51,6 @@ public:
     Rectangle door{0, 0, 0, 0};         // 'D' (la puerta ocupa 1 bloque de ancho y 2 de alto)
     std::vector<Vector2> lamps;         // 'L' lámparas de emergencia (centro)
 
-    void draw() const;  // dibujo simple de los bloques
-
 private:
     std::vector<std::string> rows;
     int w = 0, h = 0;

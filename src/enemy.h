@@ -1,5 +1,6 @@
 // enemy.h — enemigos: patrulla, linterna (visión) y estados de alerta.
 #pragma once
+#include <cmath>
 #include <vector>
 #include "raylib.h"
 #include "config.h"
@@ -42,6 +43,8 @@ struct Enemy {
     float fireInterval = 1.2f;             // segundos entre disparos
     float fireTimer = 0, meleeTimer = 0;
     bool  wantsShoot = false, wantsMelee = false;
+    bool  justSpotted = false;             // te acaba de ver este frame (para el sonido de alerta)
+    float muzzleTimer = 0;                 // > 0: se dibuja el destello del cañón
 
     // Jefe
     int   hp = cfg::ENEMY_HP;              // cada disparo tuyo quita PLAYER_SHOT_DAMAGE
@@ -52,9 +55,14 @@ struct Enemy {
 
     // Posiciones proporcionales al tamaño (así sirven para el jefe, que es 1.5x más grande)
     float   scale()  const { return box.height / cfg::ENEMY_H; }
-    Vector2 eye()    const { return {box.x + box.width / 2 + facing * 6 * scale(), box.y + 14 * scale()}; }
-    Vector2 center() const { return {box.x + box.width / 2, box.y + box.height / 2}; }
-    Vector2 gunPos() const { return {box.x + box.width / 2 + facing * 20 * scale(), box.y + 24 * scale()}; }
+    // (coinciden con el dibujo de art.cpp: visor a 50 px de los pies, hombro a 40 px)
+    Vector2 eye()      const { return {box.x + box.width / 2 + facing * 6 * scale(), box.y + 9 * scale()}; }
+    Vector2 center()   const { return {box.x + box.width / 2, box.y + box.height / 2}; }
+    Vector2 shoulder() const { return {box.x + box.width / 2, box.y + 18 * scale()}; }
+    Vector2 gunPos()   const {   // punta del arma, que apunta hacia donde mira la linterna
+        Vector2 s = shoulder();
+        return {s.x + std::cos(lookAngle) * 30 * scale(), s.y + std::sin(lookAngle) * 30 * scale()};
+    }
 };
 
 // Información compartida por todos los enemigos sobre dónde estás

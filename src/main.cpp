@@ -1,5 +1,4 @@
-// main.cpp — punto de entrada, bucle principal y pantallas.
-// Fase 4: disparos, vida, daño, abatir con E y pantallas.
+// main.cpp — punto de entrada, lógica de la partida y orden de dibujo.
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -7,54 +6,28 @@
 #include <vector>
 #include "raylib.h"
 #include "raymath.h"
-#include "combat.h"
+#include "art.h"
+#include "audio.h"
 #include "config.h"
-#include "enemy.h"
-#include "level.h"
+#include "game.h"
+#include "hud.h"
 #include "levels.h"
-#include "lighting.h"
-#include "player.h"
-
-// La llave: la lleva un enemigo, puede estar tirada en el mapa (cae con gravedad) o en tus manos
-struct Key {
-    Rectangle box{0, 0, 20, 20};
-    Vector2   vel{0, 0};
-    bool onMap   = false;   // visible en el mundo
-    bool carried = false;   // la tiene el jugador
-};
-
-// Pantallas del juego
-enum class Screen { Title, Playing, Dead, LevelComplete, Victory };
-
-// Todo el estado de una partida
-struct Game {
-    Screen screen = Screen::Title;
-    int    levelIndex = 0;
-    Level  level;
-    Player player;
-    Key    key;
-    std::vector<Enemy>  enemies;
-    std::vector<Bullet> bullets;
-    AlertInfo alert;
-    Lighting  lighting;
-    Camera2D camera{};
-    float  levelTime = 0;       // segundos jugados en este nivel
-    int    takedownTarget = -1; // enemigo que puedes abatir ahora con E (-1 = ninguno)
-    std::string message;        // aviso temporal en pantalla
-    float  messageTimer = 0;
-    bool   tutorialDone[6] = {}; // pasos completados del tutorial (nivel 1)
-};
-
-// Índice del jefe en g.enemies (-1 si el nivel no tiene)
-static int bossIndex(const Game& g) {
-    for (int i = 0; i < (int)g.enemies.size(); i++)
-        if (g.enemies[i].isBoss) return i;
-    return -1;
-}
 
 static void showMessage(Game& g, const std::string& text) {
     g.message = text;
     g.messageTimer = 2.0f;
+}
+
+// Volumen de un sonido según lo lejos que esté del jugador (los lejanos suenan flojito)
+static float volumeAt(const Game& g, Vector2 pos, float base = 1.0f) {
+    float d = Vector2Distance(pos, g.player.center());
+    return base * Clamp(1.0f - d / 1400.0f, 0.15f, 1.0f);
+}
+
+static SoldierStyle styleOf(const Enemy& e) {
+    if (e.isBoss)  return bossStyle();
+    if (e.isHeavy) return heavyStyle();
+    return guardStyle();
 }
 
 // Carga el nivel 'index' y deja todo listo para empezar
@@ -92,6 +65,7 @@ static void startLevel(Game& g, int index) {
     for (bool& done : g.tutorialDone) done = false;
 
     g.bullets.clear();
+    g.fx.clear();
     g.alert = AlertInfo{};
     g.levelTime = 0;
     g.takedownTarget = -1;
@@ -105,7 +79,14 @@ static void killEnemy(Game& g, int i) {
     Enemy& e = g.enemies[i];
     e.alive = false;
     g.tutorialDone[3] = true;   // tutorial: "abatir"
-    if (e.isBoss) showMessage(g, "¡Jefe derrotado!");
+    g.fx.burst(e.center(), styleOf(e).armor);
+    if (e.isBoss) {
+        showMessage(g, "¡Jefe derrotado!");
+        playSound("jefe_derrotado");
+        g.fx.shake(12);
+    } else {
+        playSound("eliminado", volumeAt(g, e.center()));
+    }
     if (e.hasKey) {
         e.hasKey = false;
         g.key.onMap = true;
@@ -116,6 +97,16 @@ static void killEnemy(Game& g, int i) {
     }
 }
 
+// Daño al jugador con todos sus efectos (número flotante, temblor, chispas y sonido)
+static void hurtPlayer(Game& g, int amount, Vector2 from) {
+    if (!g.player.takeDamage(amount, from)) return;   // era invulnerable
+    Vector2 c = g.player.center();
+    g.fx.text({c.x, g.player.box.y - 10}, TextFormat("-%d", amount), {255, 80, 70, 255});
+    g.fx.sparks(c, 8, {140, 210, 255, 255});
+    g.fx.shake(7);
+    playSound("dano");
+}
+
 // Mueve la cámara suavemente hacia el jugador sin salirse de los bordes del nivel
 static void updateCamera(Camera2D& cam, const Player& p, const Level& level, float dt) {
     Vector2 goal = p.center();
@@ -123,9 +114,10 @@ static void updateCamera(Camera2D& cam, const Player& p, const Level& level, flo
     float t = 1.0f - std::exp(-cfg::CAMERA_LERP * dt);
     cam.target = Vector2Lerp(cam.target, goal, t);
 
-    // Limitar a los bordes del nivel (si el nivel es más pequeño que la pantalla, centrar)
+    // Limitar a los bordes del nivel (si el nivel es más pequeño que la pantalla, centrar).
+    // Abajo se deja un margen extra para que el panel de vida no tape al jugador.
     float halfW = cfg::SCREEN_W / 2.0f, halfH = cfg::SCREEN_H / 2.0f;
-    float lw = level.pixelWidth(), lh = level.pixelHeight();
+    float lw = level.pixelWidth(), lh = level.pixelHeight() + cfg::CAMERA_BOTTOM_MARGIN;
     cam.target.x = (lw > cfg::SCREEN_W) ? Clamp(cam.target.x, halfW, lw - halfW) : lw / 2;
     cam.target.y = (lh > cfg::SCREEN_H) ? Clamp(cam.target.y, halfH, lh - halfH) : lh / 2;
 }
@@ -155,6 +147,7 @@ static void updatePlaying(Game& g, float dt) {
         p.shootCooldown = cfg::PLAYER_FIRE_COOLDOWN;
         p.muzzleTimer = 0.06f;
         makeNoise(g.enemies, g.alert, p.center(), cfg::NOISE_RADIUS);
+        playSound("disparo", 0.8f);
         g.tutorialDone[2] = true;   // tutorial: "disparar"
     }
     // Tutorial: "moverte" y "saltar"
@@ -168,14 +161,23 @@ static void updatePlaying(Game& g, float dt) {
     // --- Abatir con E (silencioso) ---
     g.takedownTarget = findTakedownTarget(g);
     if (in.takedown && g.takedownTarget >= 0) {
-        if (g.enemies[g.takedownTarget].isBoss) showMessage(g, "No puedes abatir al jefe");
-        else killEnemy(g, g.takedownTarget);
+        if (g.enemies[g.takedownTarget].isBoss) {
+            showMessage(g, "No puedes abatir al jefe");
+        } else {
+            playSound("golpe");
+            killEnemy(g, g.takedownTarget);
+        }
     }
 
     // --- Enemigos: se mueven y piden atacar ---
     updateEnemies(g.enemies, g.level, p, g.alert, dt);
+    bool alertSounded = false;
     for (Enemy& e : g.enemies) {
         if (!e.alive) continue;
+        if (e.justSpotted && !alertSounded) {   // un solo pitido aunque te vean varios a la vez
+            playSound("alerta", 0.7f);
+            alertSounded = true;
+        }
         if (e.wantsShoot) {
             // Apuntan adelantándose: a dónde estarás cuando llegue la bala
             Vector2 from = e.gunPos(), to = p.center();
@@ -192,15 +194,26 @@ static void updatePlaying(Game& g, float dt) {
                     b.life = cfg::SHOTGUN_RANGE / cfg::ENEMY_BULLET_SPEED;
                     g.bullets.push_back(b);
                 }
+                playSound("escopeta", volumeAt(g, from));
             } else {
                 g.bullets.push_back(makeBullet(from, angle, cfg::ENEMY_BULLET_SPEED, false, e.damage));
+                playSound("disparo_enemigo", volumeAt(g, from, 0.8f));
             }
+            e.muzzleTimer = 0.07f;
         }
-        if (e.wantsMelee) p.takeDamage(e.damage, e.center());
+        if (e.wantsMelee) {
+            playSound("golpe");
+            hurtPlayer(g, e.damage, e.center());
+        }
     }
 
     // --- Balas: chocan con muros, enemigos o contigo ---
-    updateBullets(g.bullets, g.level, dt);
+    std::vector<Vector2> wallHits;
+    updateBullets(g.bullets, g.level, dt, wallHits);
+    for (Vector2 hit : wallHits) {   // chispas al pegar en metal
+        g.fx.sparks(hit, 6, {255, 205, 120, 255});
+        playSound("impacto", volumeAt(g, hit, 0.35f));
+    }
     for (Bullet& b : g.bullets) {
         if (b.fromPlayer) {
             for (int i = 0; i < (int)g.enemies.size(); i++) {
@@ -211,11 +224,14 @@ static void updatePlaying(Game& g, float dt) {
                 e.hp -= cfg::PLAYER_SHOT_DAMAGE;
                 e.hurtTimer = 0.15f;
                 if (e.isBoss) e.bossAlerted = true;
+                g.fx.sparks(b.pos, 8, {255, 230, 150, 255});
+                g.fx.text({e.center().x, e.box.y - 12}, TextFormat("-%d", cfg::PLAYER_SHOT_DAMAGE), {255, 220, 90, 255});
                 if (e.hp <= 0) killEnemy(g, i);
+                else playSound("impacto", 0.7f);
                 break;
             }
         } else if (CheckCollisionPointRec(b.pos, p.box)) {
-            p.takeDamage(b.damage, b.pos);
+            hurtPlayer(g, b.damage, b.pos);
             b.alive = false;
         }
     }
@@ -229,17 +245,23 @@ static void updatePlaying(Game& g, float dt) {
             g.key.carried = true;
             g.tutorialDone[4] = true;   // tutorial: "recoger la llave"
             showMessage(g, "¡Tienes la llave! Ve a la puerta");
+            playSound("llave");
         }
     }
 
     // --- Puerta: con la llave se completa el nivel ---
     if (CheckCollisionRecs(p.box, g.level.door)) {
-        if (g.key.carried) g.screen = Screen::LevelComplete;
-        else if (g.messageTimer <= 0) showMessage(g, "Necesitas la llave");
+        if (g.key.carried) {
+            g.screen = Screen::LevelComplete;
+            playSound("puerta");
+        } else if (g.messageTimer <= 0) {
+            showMessage(g, "Necesitas la llave");
+        }
     }
 
     if (p.hp <= 0) g.screen = Screen::Dead;
     if (g.messageTimer > 0) g.messageTimer -= dt;
+    g.fx.update(dt);
     updateCamera(g.camera, p, g.level, dt);
 }
 
@@ -266,85 +288,92 @@ static void updateGame(Game& g, float dt) {
     }
 }
 
-static void drawKey(Vector2 c) {
-    float t = (float)GetTime();
-    DrawCircleV(c, 18 + 3 * std::sin(t * 4), Fade(GOLD, 0.25f));   // brillo que "late"
-    DrawRing(c, 4, 8, 0, 360, 16, GOLD);                            // anillo
-    DrawRectangle((int)c.x + 7, (int)c.y - 2, 12, 4, GOLD);          // vástago
-    DrawRectangle((int)c.x + 14, (int)c.y + 2, 3, 5, GOLD);          // dientes
-}
+// --- Dibujo -------------------------------------------------------------------
 
 static void drawWorld(const Game& g) {
-    g.level.draw();
+    float time = (float)GetTime();
+    Rectangle view = cameraView(g.renderCam);
+    drawLevelDecor(g.level, view, time);
+    // Relleno de metal bajo el nivel (se ve en el margen que deja la cámara para el HUD)
+    DrawRectangle(0, (int)g.level.pixelHeight(), (int)g.level.pixelWidth(), (int)cfg::CAMERA_BOTTOM_MARGIN + 20, {24, 34, 34, 255});
+    drawLevelTiles(g.level, view);
+    drawDoor(g.level.door, g.key.carried, time);
 
-    // Puerta: roja cerrada, verde cuando tienes la llave
-    Rectangle d = g.level.door;
-    Color doorColor = g.key.carried ? Color{40, 200, 90, 255} : Color{200, 40, 40, 255};
-    DrawRectangleRec(d, {30, 30, 35, 255});
-    DrawRectangleLinesEx(d, 4, doorColor);
-    DrawRectangle((int)(d.x + d.width / 2 - 4), (int)(d.y + d.height / 2 - 4), 8, 8, doorColor);
-
-    if (g.key.onMap)
-        drawKey({g.key.box.x + g.key.box.width / 2, g.key.box.y + g.key.box.height / 2});
+    // Llave en el suelo: flota un poco y brilla
+    if (g.key.onMap) {
+        Vector2 c = {g.key.box.x + g.key.box.width / 2, g.key.box.y + g.key.box.height / 2 - 4 + 3 * std::sin(time * 4)};
+        DrawCircleGradient(c, 30, Fade({255, 210, 60, 255}, 0.35f), Fade({255, 210, 60, 255}, 0));
+        drawKeyShape({c.x - 8, c.y}, 1.0f, {255, 205, 60, 255});
+    }
 
     // Conos de las linternas teñidos por estado (amarillo / naranja / rojo)
     for (const Enemy& e : g.enemies) {
         if (!e.alive) continue;
         Color c = coneColor(e);
-        c.a = 70;
+        c.a = 60;
         drawConeGradient(e.eye(), e.cone, e.visionRange, c);
     }
 
-    // Enemigos y jugador provisionales (el arte llega en la Fase 6)
+    // Enemigos
     for (const Enemy& e : g.enemies) {
         if (!e.alive) continue;
-        Color body = e.isBoss ? Color{110, 20, 25, 255} : Color{170, 40, 40, 255};  // jefe: rojo oscuro
-        if (e.isHeavy) body = {140, 45, 35, 255};
-        if (e.hurtTimer > 0) body = WHITE;                                          // destello al recibir un disparo
-        DrawRectangleRec(e.box, body);
-        if (e.isBoss) DrawRectangleLinesEx(e.box, 3, GOLD);                         // detalles dorados
-        if (e.isHeavy) DrawRectangleLinesEx(e.box, 3, {120, 120, 120, 255});        // armadura gris
-        Vector2 gp = e.gunPos();
-        DrawLineEx({gp.x - e.facing * 14 * e.scale(), gp.y}, gp, 4 * e.scale(), DARKGRAY);
+        Vector2 feet = {e.box.x + e.box.width / 2, e.box.y + e.box.height};
+        drawSoldier(styleOf(e), feet, e.scale(), e.facing, e.lookAngle, e.animTime, false, false, e.hurtTimer > 0);
+        if (e.muzzleTimer > 0) DrawCircleV(e.gunPos(), 7 * e.scale(), {255, 220, 130, 255});
     }
 
+    // Jugador (parpadea mientras es invulnerable)
     const Player& p = g.player;
-    // Parpadeo mientras es invulnerable: se dibuja solo en algunos frames
     bool blinkHidden = p.invulnTimer > 0 && std::fmod(p.invulnTimer, 0.12f) < 0.06f;
-    if (!blinkHidden) {
-        DrawRectangleRec(p.box, {60, 120, 220, 255});
-        DrawLineEx(p.shoulder(), p.gunTip(), 4, LIGHTGRAY);
-    }
-    if (p.muzzleTimer > 0) DrawCircleV(p.gunTip(), 7, {255, 230, 150, 255});
+    if (!blinkHidden)
+        drawSoldier(playerStyle(), p.feet(), 1.0f, p.facing, p.aimAngle, p.animTime, p.crouching, !p.onGround, false);
+    if (p.muzzleTimer > 0) DrawCircleV(p.gunTip(), 8, {255, 235, 160, 255});
 }
 
 // Las luces que recortan la oscuridad
 static void drawLights(Game& g) {
-    g.lighting.begin(g.camera, cfg::DARKNESS);
+    g.lighting.begin(g.renderCam, cfg::DARKNESS);
     g.lighting.circle(g.player.center(), cfg::PLAYER_LIGHT_RADIUS, 0.95f);   // halo del jugador
     for (Vector2 lamp : g.level.lamps) g.lighting.circle(lamp, cfg::LAMP_LIGHT_RADIUS, 0.8f);
-    for (const Enemy& e : g.enemies)
-        if (e.alive) g.lighting.cone(e.eye(), e.cone, e.visionRange, 0.95f);
+    for (const Enemy& e : g.enemies) {
+        if (!e.alive) continue;
+        g.lighting.cone(e.eye(), e.cone, e.visionRange, 0.95f);
+        if (e.muzzleTimer > 0) g.lighting.circle(e.gunPos(), 120, 0.8f);    // fogonazo enemigo
+    }
     Rectangle d = g.level.door;
-    g.lighting.circle({d.x + d.width / 2, d.y + d.height / 2}, 90, 0.7f);    // la puerta brilla
+    g.lighting.circle({d.x + d.width / 2, d.y + d.height / 2}, 100, 0.75f);  // la puerta brilla
     if (g.key.onMap)
-        g.lighting.circle({g.key.box.x + 10, g.key.box.y + 10}, 80, 0.8f);   // la llave brilla
-    if (g.player.muzzleTimer > 0) g.lighting.circle(g.player.gunTip(), 140, 0.8f);  // fogonazo
+        g.lighting.circle({g.key.box.x + 10, g.key.box.y + 10}, 80, 0.85f);  // la llave brilla
+    if (g.player.muzzleTimer > 0) g.lighting.circle(g.player.gunTip(), 150, 0.8f);  // tu fogonazo
     g.lighting.end();
 }
 
-// Lo que se ve incluso en la oscuridad: ojos, balas, marca de tu última posición y la "E"
+// Lo que se ve incluso en la oscuridad
 static void drawOverDarkness(const Game& g) {
+    const Player& p = g.player;
+    // Visores de los enemigos (brillan en la oscuridad)
     for (const Enemy& e : g.enemies) {
         if (!e.alive) continue;
-        Color eyeColor = (e.state == EnemyState::Chase) ? Color{255, 60, 40, 255} : Color{255, 200, 80, 255};
+        Color eyeColor = (e.state == EnemyState::Chase) ? Color{255, 60, 40, 255} : styleOf(e).visor;
         Vector2 eye = e.eye();
         float s = e.scale();
-        DrawCircleV({eye.x - 3 * s, eye.y - 2 * s}, 2.2f * s, eyeColor);
-        DrawCircleV({eye.x + 3 * s, eye.y - 2 * s}, 2.2f * s, eyeColor);
+        DrawCircleGradient(eye, 9 * s, Fade(eyeColor, 0.45f), Fade(eyeColor, 0));
+        DrawRectangleRec({e.facing > 0 ? eye.x - 4 * s : eye.x - 5 * s, eye.y - 2 * s, 9 * s, 3 * s}, eyeColor);
+        // Línea de puntería roja punteada cuando te está viendo
+        if (e.state == EnemyState::Chase && e.seesPlayer)
+            DrawLineDashed(e.gunPos(), p.center(), 6, 6, Fade({255, 60, 50, 255}, 0.55f));
     }
-    drawBullets(g.bullets);   // las balas brillan
 
+    // Tu línea de puntería (amarilla, tenue) hacia la mira
+    if (g.screen == Screen::Playing) {
+        Vector2 mouseWorld = GetScreenToWorld2D(GetMousePosition(), g.renderCam);
+        DrawLineEx(p.gunTip(), mouseWorld, 1.5f, Fade({255, 215, 70, 255}, 0.3f));
+    }
+
+    drawBullets(g.bullets);   // las balas brillan
+    g.fx.draw();              // chispas, partículas y números de daño
+
+    // Marca de tu última posición conocida
     bool investigating = false;
     for (const Enemy& e : g.enemies)
         if (e.alive && e.state == EnemyState::Investigate) investigating = true;
@@ -359,141 +388,10 @@ static void drawOverDarkness(const Game& g) {
     // "E" sobre el enemigo que puedes abatir
     if (g.screen == Screen::Playing && g.takedownTarget >= 0) {
         const Enemy& e = g.enemies[g.takedownTarget];
-        int x = (int)(e.box.x + e.box.width / 2), y = (int)e.box.y - 34;
-        DrawRectangle(x - 13, y - 2, 26, 26, Fade(BLACK, 0.7f));
-        DrawRectangleLines(x - 13, y - 2, 26, 26, RAYWHITE);
-        DrawText("E", x - MeasureText("E", 22) / 2, y + 1, 22, RAYWHITE);
-    }
-}
-
-// Estado de sigilo para el HUD
-static const char* stealthText(const Game& g, Color& color) {
-    bool seen = false, searching = false;
-    for (const Enemy& e : g.enemies) {
-        if (!e.alive) continue;
-        if (e.state == EnemyState::Chase) seen = true;
-        else if (e.state != EnemyState::Patrol) searching = true;
-    }
-    if (seen)      { color = {255, 60, 50, 255};  return "DETECTADO"; }
-    if (searching) { color = {255, 150, 40, 255}; return "BUSCANDO"; }
-    color = {120, 220, 160, 255};
-    return "OCULTO";
-}
-
-static void drawCenteredText(const char* text, int y, int size, Color color) {
-    DrawText(text, cfg::SCREEN_W / 2 - MeasureText(text, size) / 2, y, size, color);
-}
-
-// Panel oscuro de fondo + título + subtítulo (para las pantallas)
-static void drawOverlay(const char* title, Color titleColor, const char* line1, const char* line2) {
-    DrawRectangle(0, 0, cfg::SCREEN_W, cfg::SCREEN_H, Fade(BLACK, 0.72f));
-    drawCenteredText(title, 250, 64, titleColor);
-    drawCenteredText(line1, 350, 26, RAYWHITE);
-    drawCenteredText(line2, 395, 22, LIGHTGRAY);
-}
-
-// Panel del tutorial (nivel 1): cada paso se marca con ✓ al cumplirlo
-static void drawTutorial(const Game& g) {
-    static const char* steps[6] = {
-        "A / D para moverte",
-        "W / Espacio para saltar (también en paredes)",
-        "Mouse para apuntar y click izquierdo para disparar",
-        "Acércate agachado (S) sin que te vea y pulsa E",
-        "Recoge la llave",
-        "Ve a la puerta",
-    };
-    int x = 20, y = 16, w = 500, h = 6 * 26 + 56;
-    DrawRectangle(x, y, w, h, Fade(BLACK, 0.6f));
-    DrawRectangleLines(x, y, w, h, {120, 220, 200, 160});
-    DrawText("TUTORIAL", x + 12, y + 10, 20, {120, 220, 200, 255});
-    for (int i = 0; i < 6; i++) {
-        int ly = y + 40 + i * 26;
-        bool done = g.tutorialDone[i];
-        // Casilla con una marca ✓ dibujada con dos líneas (la fuente por defecto no tiene ✓)
-        DrawRectangleLines(x + 12, ly, 16, 16, done ? Color{80, 220, 120, 255} : GRAY);
-        if (done) {
-            DrawLineEx({(float)x + 15, (float)ly + 8}, {(float)x + 19, (float)ly + 13}, 3, {80, 220, 120, 255});
-            DrawLineEx({(float)x + 19, (float)ly + 13}, {(float)x + 26, (float)ly + 2}, 3, {80, 220, 120, 255});
-        }
-        DrawText(steps[i], x + 38, ly, 18, done ? Color{130, 150, 140, 255} : RAYWHITE);
-    }
-    DrawText("Evita su linterna. Si te ve, te ataca (2 de daño por golpe)",
-             x + 12, y + h + 8, 18, {255, 200, 90, 255});
-    DrawText("Si caminas de pie cerca, oye tus pasos",
-             x + 12, y + h + 30, 18, {255, 200, 90, 255});
-}
-
-static void drawHUD(const Game& g) {
-    const Player& p = g.player;
-    // Vida (abajo a la izquierda)
-    int x = 20, y = cfg::SCREEN_H - 70;
-    DrawText("VIDA", x, y, 20, RAYWHITE);
-    DrawRectangle(x + 60, y, 200, 20, {60, 15, 15, 255});
-    DrawRectangle(x + 60, y, 200 * p.hp / cfg::PLAYER_MAX_HP, 20, {220, 40, 40, 255});
-    DrawRectangleLines(x + 60, y, 200, 20, RAYWHITE);
-    DrawText(TextFormat("%d / %d", p.hp, cfg::PLAYER_MAX_HP), x + 272, y, 20, RAYWHITE);
-    Color sc;
-    const char* st = stealthText(g, sc);
-    DrawText("ESTADO", x, y + 30, 20, RAYWHITE);
-    DrawText(st, x + MeasureText("ESTADO", 20) + 12, y + 30, 20, sc);
-
-    // Tiempo (arriba al centro)
-    int minutes = (int)g.levelTime / 60;
-    float seconds = g.levelTime - minutes * 60;
-    drawCenteredText(TextFormat("%02d:%04.1f", minutes, seconds), 16, 28, RAYWHITE);
-
-    // Nivel, enemigos y llave (arriba a la derecha). El jefe se cuenta aparte.
-    int alive = 0, total = 0;
-    for (const Enemy& e : g.enemies) {
-        if (e.isBoss) continue;
-        total++;
-        if (e.alive) alive++;
-    }
-    int bi = bossIndex(g);
-    int rx = cfg::SCREEN_W - 260;
-    DrawText(TextFormat("NIVEL %d / %d", g.levelIndex + 1, (int)LEVELS.size()), rx, 16, 22, RAYWHITE);
-    DrawText(TextFormat("ENEMIGOS %d / %d%s", alive, total,
-                        (bi >= 0 && g.enemies[bi].alive) ? " + JEFE" : ""), rx, 44, 20, RAYWHITE);
-    DrawText(g.key.carried ? "LLAVE: SÍ" : "LLAVE: no", rx, 70, 20, g.key.carried ? GOLD : GRAY);
-
-    // Barra del jefe (arriba al centro, debajo del tiempo)
-    if (bi >= 0 && g.enemies[bi].alive) {
-        const Enemy& boss = g.enemies[bi];
-        int bw = 420, bx = cfg::SCREEN_W / 2 - bw / 2, by = 64;
-        drawCenteredText(cfg::BOSS_NAME, by - 2, 18, {230, 190, 90, 255});
-        DrawRectangle(bx, by + 20, bw, 14, {50, 10, 10, 255});
-        DrawRectangle(bx, by + 20, bw * boss.hp / cfg::BOSS_HP, 14, {200, 30, 30, 255});
-        DrawRectangleLines(bx, by + 20, bw, 14, GOLD);
-        DrawText(TextFormat("%d / %d", boss.hp, cfg::BOSS_HP), bx + bw + 10, by + 18, 18, RAYWHITE);
-    }
-
-    if (g.levelIndex == 0) drawTutorial(g);
-    if (g.messageTimer > 0) drawCenteredText(g.message.c_str(), 150, 30, RAYWHITE);
-}
-
-static void drawScreens(const Game& g) {
-    switch (g.screen) {
-    case Screen::Title:
-        DrawRectangle(0, 0, cfg::SCREEN_W, cfg::SCREEN_H, {12, 20, 20, 255});
-        drawCenteredText("SOMBRA Y LLAVE", 200, 72, {120, 220, 200, 255});
-        drawCenteredText("A/D moverse   W/Espacio saltar   S agacharse", 330, 22, LIGHTGRAY);
-        drawCenteredText("Mouse apuntar   Click disparar   E abatir   R reiniciar", 362, 22, LIGHTGRAY);
-        drawCenteredText("Pulsa ENTER para empezar", 460, 30, RAYWHITE);
-        break;
-    case Screen::Dead:
-        drawOverlay("TE ABATIERON", {230, 50, 50, 255}, "Pulsa ENTER o R para reintentar el nivel", "");
-        break;
-    case Screen::LevelComplete:
-        drawOverlay("NIVEL COMPLETADO", {80, 220, 120, 255},
-                    TextFormat("Tiempo: %.1f s", g.levelTime),
-                    g.levelIndex + 1 < (int)LEVELS.size() ? "Pulsa ENTER para el siguiente nivel"
-                                                          : "Pulsa ENTER para terminar");
-        break;
-    case Screen::Victory:
-        drawOverlay("¡VICTORIA!", GOLD, "Escapaste de la base", "Pulsa ENTER para volver al inicio");
-        break;
-    case Screen::Playing:
-        break;
+        int x = (int)(e.box.x + e.box.width / 2), y = (int)e.box.y - 36;
+        DrawRectangleRounded({(float)x - 14, (float)y - 2, 28, 28}, 0.3f, 4, Fade(BLACK, 0.75f));
+        DrawRectangleRoundedLinesEx({(float)x - 14, (float)y - 2, 28, 28}, 0.3f, 4, 2, {255, 215, 70, 255});
+        DrawText("E", x - MeasureText("E", 22) / 2, y + 2, 22, {255, 215, 70, 255});
     }
 }
 
@@ -511,6 +409,8 @@ int main(int argc, char** argv) {
     int frameCount = 0;
 
     InitWindow(cfg::SCREEN_W, cfg::SCREEN_H, "Sombra y Llave");
+    InitAudioDevice();
+    initAudio();
     SetTargetFPS(60);
 
     Game game;
@@ -523,18 +423,30 @@ int main(int argc, char** argv) {
     while (!WindowShouldClose()) {
         // Limitar dt para que un tirón (por ej. mover la ventana) no atraviese paredes
         float dt = std::fmin(GetFrameTime(), 1.0f / 30.0f);
+        updateAudio();
         updateGame(game, dt);
+
+        // Durante el juego el cursor del sistema se oculta: se usa la mira
+        if (game.screen == Screen::Playing && !IsCursorHidden()) HideCursor();
+        if (game.screen != Screen::Playing && IsCursorHidden()) ShowCursor();
+
+        // Cámara de dibujo = cámara normal + temblor
+        game.renderCam = game.camera;
+        Vector2 shake = game.fx.shakeOffset();
+        game.renderCam.offset.x += shake.x;
+        game.renderCam.offset.y += shake.y;
 
         drawLights(game);   // se prepara antes de BeginDrawing (dibuja en su propia textura)
 
         BeginDrawing();
-        ClearBackground({20, 30, 30, 255});
-        BeginMode2D(game.camera);
+        ClearBackground({14, 26, 28, 255});
+        drawBackground(game.renderCam);   // fondo con parallax (coordenadas de pantalla)
+        BeginMode2D(game.renderCam);
             drawWorld(game);
         EndMode2D();
-        game.lighting.draw();          // capa de oscuridad encima del mundo
-        BeginMode2D(game.camera);
-            drawOverDarkness(game);    // ojos y marcas que se ven en la oscuridad
+        game.lighting.draw();             // capa de oscuridad encima del mundo
+        BeginMode2D(game.renderCam);
+            drawOverDarkness(game);       // visores, balas y efectos que se ven en la oscuridad
         EndMode2D();
         drawHUD(game);
         drawScreens(game);
@@ -544,6 +456,8 @@ int main(int argc, char** argv) {
     }
 
     game.lighting.unload();
+    unloadAudio();
+    CloseAudioDevice();
     CloseWindow();
     return 0;
 }

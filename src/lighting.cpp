@@ -1,6 +1,7 @@
 // lighting.cpp — implementación de la oscuridad con RenderTexture y mezcla personalizada.
 #include "lighting.h"
 #include <cmath>
+#include "config.h"
 #include "rlgl.h"
 
 void Lighting::init(int width, int height) { target = LoadRenderTexture(width, height); }
@@ -8,7 +9,8 @@ void Lighting::unload() { UnloadRenderTexture(target); }
 
 void Lighting::begin(const Camera2D& cam, float darkness) {
     BeginTextureMode(target);
-    ClearBackground({0, 0, 0, (unsigned char)(darkness * 255)});
+    ClearBackground({cfg::DARKNESS_RGB[0], cfg::DARKNESS_RGB[1], cfg::DARKNESS_RGB[2],
+                     (unsigned char)(darkness * 255)});
     BeginMode2D(cam);
     // Mezcla: resultado = destino * (1 - alfa de la luz).  La luz "borra" la oscuridad.
     rlSetBlendFactors(RL_ZERO, RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD);

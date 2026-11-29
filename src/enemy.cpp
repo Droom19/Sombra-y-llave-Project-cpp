@@ -186,8 +186,9 @@ void updateEnemies(std::vector<Enemy>& enemies, const Level& level, const Player
     bool anyoneSees = false;
     for (Enemy& e : enemies) {
         if (!e.alive) continue;
-        e.wantsShoot = e.wantsMelee = false;
+        e.wantsShoot = e.wantsMelee = e.justSpotted = false;
         if (e.hurtTimer > 0) e.hurtTimer -= dt;
+        if (e.muzzleTimer > 0) e.muzzleTimer -= dt;
         e.seesPlayer = canSee(e, player, level);
         // Jefe en alerta permanente: te "ve" siempre que no haya un muro en medio
         if (e.isBoss && e.bossAlerted) e.seesPlayer = level.lineOfSight(e.eye(), player.center());
@@ -195,6 +196,7 @@ void updateEnemies(std::vector<Enemy>& enemies, const Level& level, const Player
             if (e.state != EnemyState::Chase) {   // te acaba de ver: tarda un poco en reaccionar
                 e.fireTimer  = cfg::ENEMY_REACTION;
                 e.meleeTimer = cfg::ENEMY_REACTION;
+                e.justSpotted = true;
             }
             e.state = EnemyState::Chase;
             if (e.isBoss) e.bossAlerted = true;

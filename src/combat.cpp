@@ -14,14 +14,21 @@ Bullet makeBullet(Vector2 from, float angle, float speed, bool fromPlayer, int d
     return b;
 }
 
-void updateBullets(std::vector<Bullet>& bullets, const Level& level, float dt) {
+void updateBullets(std::vector<Bullet>& bullets, const Level& level, float dt,
+                   std::vector<Vector2>& wallHits) {
+    wallHits.clear();
     for (Bullet& b : bullets) {
         b.pos.x += b.vel.x * dt;
         b.pos.y += b.vel.y * dt;
         b.life -= dt;
         int tx = (int)std::floor(b.pos.x / cfg::TILE);
         int ty = (int)std::floor(b.pos.y / cfg::TILE);
-        if (b.life <= 0 || level.isSolid(tx, ty)) b.alive = false;
+        if (level.isSolid(tx, ty)) {
+            b.alive = false;
+            wallHits.push_back(b.pos);
+        } else if (b.life <= 0) {
+            b.alive = false;
+        }
     }
     // Borrar las balas muertas (idiom "erase-remove" de C++)
     bullets.erase(std::remove_if(bullets.begin(), bullets.end(),

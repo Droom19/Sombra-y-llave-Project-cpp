@@ -147,20 +147,3 @@ bool Level::groundAt(Vector2 p) const {
     int tx = toTile(p.x), ty = toTile(p.y + 2);
     return isSolid(tx, ty) || isPlatform(tx, ty);
 }
-
-void Level::draw() const {
-    for (int y = 0; y < h; y++) {
-        for (int x = 0; x < w; x++) {
-            char c = rows[y][x];
-            float px = x * TILE, py = y * TILE;
-            if (c == '#') {
-                DrawRectangle((int)px, (int)py, (int)TILE, (int)TILE, {60, 80, 76, 255});
-                DrawRectangleLines((int)px, (int)py, (int)TILE, (int)TILE, {30, 40, 38, 255});
-            } else if (c == 'B') {
-                DrawRectangle((int)px + 2, (int)py + 2, (int)TILE - 4, (int)TILE - 4, {110, 90, 60, 255});
-            } else if (c == '=') {
-                DrawRectangle((int)px, (int)py, (int)TILE, 12, {90, 110, 100, 255});
-            }
-        }
-    }
-}

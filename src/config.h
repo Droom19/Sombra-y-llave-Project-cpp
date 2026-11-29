@@ -97,11 +97,13 @@ constexpr float CROUCH_VISION   = 0.6f;       // agachado solo te ven al 60 % de
 constexpr int   VISION_RAYS     = 32;         // rayos para dibujar el cono
 
 // --- Iluminación -----------------------------------------------------------
-constexpr float DARKNESS        = 0.88f;      // 0 = sin oscuridad, 1 = negro total
+constexpr float DARKNESS        = 0.85f;      // 0 = sin oscuridad, 1 = opaco total
+constexpr unsigned char DARKNESS_RGB[3] = {4, 12, 14};  // color de la penumbra (verde azulado muy oscuro)
 constexpr float PLAYER_LIGHT_RADIUS = 115.0f; // halo del jugador
 constexpr float LAMP_LIGHT_RADIUS   = 150.0f; // lámparas de emergencia
 
 // --- Cámara ---------------------------------------------------------------
 constexpr float CAMERA_LERP = 6.0f;      // más alto = la cámara sigue más rápido
+constexpr float CAMERA_BOTTOM_MARGIN = 110.0f; // espacio extra bajo el nivel para que el HUD no tape al jugador
 
 } // namespace cfg
