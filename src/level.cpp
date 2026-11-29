@@ -15,15 +15,25 @@ void Level::load(const std::vector<std::string>& map) {
     for (const auto& r : rows) if ((int)r.size() > w) w = (int)r.size();
     for (auto& r : rows) r.resize(w, '.');   // todas las filas igual de largas
 
-    // Buscar los caracteres especiales y reemplazarlos por espacio vacío
+    enemySpawns.clear();
+    lamps.clear();
+    hasBoss = false;
+
+    // Buscar los caracteres especiales, guardar su posición y dejar el bloque vacío
     for (int y = 0; y < h; y++) {
         for (int x = 0; x < w; x++) {
             char c = rows[y][x];
-            if (c == 'P') {
-                // El jugador aparece con los pies en el fondo de su bloque
-                playerStart = {x * TILE + TILE / 2, (y + 1) * TILE};
-                rows[y][x] = '.';
+            // Los personajes aparecen con los pies en el fondo de su bloque
+            Vector2 feet = {x * TILE + TILE / 2, (y + 1) * TILE};
+            switch (c) {
+                case 'P': playerStart = feet; break;
+                case 'E': enemySpawns.push_back(feet); break;
+                case 'J': hasBoss = true; bossSpawn = feet; break;
+                case 'D': door = {x * TILE, (y - 1) * TILE, TILE, TILE * 2}; break;  // 'D' marca la parte de abajo
+                case 'L': lamps.push_back({x * TILE + TILE / 2, y * TILE + TILE / 2}); break;
+                default: continue;   // bloque normal: no tocar
             }
+            rows[y][x] = '.';
         }
     }
 }
