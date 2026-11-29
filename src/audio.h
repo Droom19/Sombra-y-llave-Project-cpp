@@ -3,6 +3,8 @@
 // Uso:  playSound("disparo");      playSound("alerta", 0.5f);
 // Nombres: disparo, disparo_enemigo, escopeta, impacto, golpe, dano, alerta,
 //          llave, puerta, eliminado, jefe_derrotado
+//
+// Música: si existe assets/musica.ogg (o .mp3) se usa en bucle; si no, se genera una ambiental.
 #pragma once
 #include <string>
 

@@ -1,0 +1,10 @@
+Música de fondo propia (opcional)
+==================================
+
+Pon aquí un archivo llamado  musica.ogg  (o  musica.mp3 ) y vuelve a compilar:
+el juego lo reproducirá en bucle como música de fondo.
+Si no hay ningún archivo, el juego usa una música ambiental generada por código.
+
+Importante: el proyecto se sube a GitHub. Usa solo música que puedas compartir
+(compuesta por ti, libre de derechos o con licencia que lo permita, por ejemplo
+Creative Commons, indicando el autor en el README).

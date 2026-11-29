@@ -399,12 +399,14 @@ int main(int argc, char** argv) {
     // Opciones para desarrollo:
     //   --captura archivo.png  guarda una captura tras 90 frames y sale
     //   --nivel N              empieza directamente en el nivel N (sin pantalla de inicio)
+    //   --pos COL FILA         coloca al jugador en ese bloque del mapa (con --nivel)
     std::string captureFile;
-    int startIndex = -1;
+    int startIndex = -1, posCol = -1, posRow = -1;
     for (int i = 1; i + 1 < argc; i++) {
         std::string arg = argv[i];
         if (arg == "--captura") captureFile = argv[i + 1];
         if (arg == "--nivel") startIndex = std::max(0, std::min(std::atoi(argv[i + 1]) - 1, (int)LEVELS.size() - 1));
+        if (arg == "--pos" && i + 2 < argc) { posCol = std::atoi(argv[i + 1]); posRow = std::atoi(argv[i + 2]); }
     }
     int frameCount = 0;
 
@@ -419,10 +421,16 @@ int main(int argc, char** argv) {
     game.lighting.init(cfg::SCREEN_W, cfg::SCREEN_H);
     startLevel(game, std::max(startIndex, 0));     // carga un nivel para tener fondo detrás del título
     if (startIndex < 0) game.screen = Screen::Title;
+    if (posCol >= 0) {   // los pies quedan en el fondo del bloque elegido
+        game.player.reset({posCol * cfg::TILE + cfg::TILE / 2, (posRow + 1) * cfg::TILE});
+        game.camera.target = game.player.center();
+    }
 
     while (!WindowShouldClose()) {
         // Limitar dt para que un tirón (por ej. mover la ventana) no atraviese paredes
         float dt = std::fmin(GetFrameTime(), 1.0f / 30.0f);
+        // Al capturar, el mouse se fija a la derecha del centro para que la mira salga en la imagen
+        if (!captureFile.empty()) SetMousePosition(cfg::SCREEN_W * 3 / 4, cfg::SCREEN_H / 2);
         updateAudio();
         updateGame(game, dt);
 

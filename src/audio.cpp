@@ -65,9 +65,27 @@ void addSound(const std::string& name, float seconds, const std::function<float(
     sounds[name] = set;
 }
 
-// Música ambiental: un zumbido grave de maquinaria con pulsos lentos (8 s en bucle).
+// Música propia: si junto al ejecutable hay assets/musica.ogg (o .mp3), se usa esa.
+// Devuelve false si no hay archivo o no se pudo cargar.
+bool loadCustomMusic() {
+    const char* names[] = {"assets/musica.ogg", "assets/musica.mp3"};
+    for (const char* name : names) {
+        std::string path = std::string(GetApplicationDirectory()) + name;
+        if (!FileExists(path.c_str())) continue;
+        music = LoadMusicStream(path.c_str());
+        if (!IsMusicValid(music)) continue;
+        music.looping = true;
+        SetMusicVolume(music, 0.45f);
+        PlayMusicStream(music);
+        return true;
+    }
+    return false;
+}
+
+// Música ambiental generada: un zumbido grave de maquinaria con pulsos lentos (8 s en bucle).
 // raylib reproduce música desde un archivo; aquí armamos un archivo WAV en memoria.
 void createMusic() {
+    if (loadCustomMusic()) return;
     const float seconds = 8.0f;
     std::vector<int16_t> s = makeSamples(seconds, [](float t) {
         float drone = 0.30f * sine(55, t) + 0.18f * sine(82.5f, t) + 0.08f * sine(110.3f, t);

@@ -23,6 +23,10 @@ file(GLOB GAME_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp)
 add_executable(SombraYLlave ${GAME_SOURCES})
 target_link_libraries(SombraYLlave PRIVATE raylib)
 
+# Copiar la carpeta assets/ (música propia, opcional) junto al ejecutable después de compilar
+add_custom_command(TARGET SombraYLlave POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:SombraYLlave>/assets)
+
 if (MSVC)
     target_compile_options(SombraYLlave PRIVATE /W3 /utf-8)  # /utf-8: acentos bien en el código
     # Que Visual Studio arranque este proyecto al darle ▶
