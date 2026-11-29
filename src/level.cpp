@@ -109,6 +109,43 @@ bool Level::overlapsSolid(const Rectangle& b) const {
     return false;
 }
 
+// Raycast con el algoritmo DDA: avanzamos de borde de bloque en borde de bloque
+// (en X o en Y, el que esté más cerca) hasta encontrar un bloque que tape la luz.
+float Level::castRay(Vector2 o, float angle, float maxDist) const {
+    float dx = std::cos(angle), dy = std::sin(angle);
+    int tx = toTile(o.x), ty = toTile(o.y);
+    if (blocksLight(tx, ty)) return 0;
+
+    const float BIG = 1e30f;
+    int stepX = dx > 0 ? 1 : -1;
+    int stepY = dy > 0 ? 1 : -1;
+    // Distancia del rayo para cruzar un bloque entero en X / en Y
+    float tDeltaX = dx != 0 ? std::fabs(TILE / dx) : BIG;
+    float tDeltaY = dy != 0 ? std::fabs(TILE / dy) : BIG;
+    // Distancia hasta el primer borde vertical / horizontal
+    float tMaxX = dx > 0 ? ((tx + 1) * TILE - o.x) / dx : (dx < 0 ? (tx * TILE - o.x) / dx : BIG);
+    float tMaxY = dy > 0 ? ((ty + 1) * TILE - o.y) / dy : (dy < 0 ? (ty * TILE - o.y) / dy : BIG);
+
+    while (true) {
+        float t;
+        if (tMaxX < tMaxY) { t = tMaxX; tMaxX += tDeltaX; tx += stepX; }
+        else               { t = tMaxY; tMaxY += tDeltaY; ty += stepY; }
+        if (t >= maxDist) return maxDist;
+        if (blocksLight(tx, ty)) return t;
+    }
+}
+
+bool Level::lineOfSight(Vector2 a, Vector2 b) const {
+    float dist = std::hypot(b.x - a.x, b.y - a.y);
+    float angle = std::atan2(b.y - a.y, b.x - a.x);
+    return castRay(a, angle, dist) >= dist - 0.5f;
+}
+
+bool Level::groundAt(Vector2 p) const {
+    int tx = toTile(p.x), ty = toTile(p.y + 2);
+    return isSolid(tx, ty) || isPlatform(tx, ty);
+}
+
 void Level::draw() const {
     for (int y = 0; y < h; y++) {
         for (int x = 0; x < w; x++) {

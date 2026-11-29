@@ -1,0 +1,58 @@
+// enemy.h — enemigos: patrulla, linterna (visión) y estados de alerta.
+#pragma once
+#include <vector>
+#include "raylib.h"
+
+class Level;
+struct Player;
+
+// Estados de un enemigo (máquina de estados)
+enum class EnemyState {
+    Patrol,       // camina de un lado a otro            -> cono amarillo
+    Chase,        // te está viendo                      -> cono rojo
+    Investigate,  // va a tu última posición conocida    -> cono naranja
+    Search,       // mira a ambos lados unos segundos    -> cono naranja
+};
+
+struct Enemy {
+    Rectangle  box{};
+    Vector2    vel{0, 0};
+    int        facing = 1;                 // 1 derecha, -1 izquierda
+    EnemyState state  = EnemyState::Patrol;
+    bool  alive  = true;
+    bool  isBoss = false;
+    bool  hasKey = false;
+
+    float speedFactor = 1.0f;              // < 1 para el enemigo lento del tutorial
+    float visionRange = 0, visionAngle = 0; // alcance (px) y apertura total (grados)
+    float lookAngle   = 0;                 // hacia dónde apunta la linterna (radianes)
+
+    float pauseTimer = 0;                  // pausa al girarse patrullando
+    float searchTimer = 0, searchTurnTimer = 0;
+    Vector2 target{0, 0};                  // posición a investigar
+    bool  seesPlayer = false;
+    float animTime = 0;
+
+    std::vector<Vector2> cone;             // puntos del cono ya recortado por las paredes
+
+    Vector2 eye()    const { return {box.x + box.width / 2 + facing * 6.0f, box.y + 14}; }
+    Vector2 center() const { return {box.x + box.width / 2, box.y + box.height / 2}; }
+};
+
+// Información compartida por todos los enemigos sobre dónde estás
+struct AlertInfo {
+    bool    active = false;        // ¿hay alguien persiguiendo o buscando?
+    Vector2 lastKnown{0, 0};       // última posición conocida del jugador (se marca en el mundo)
+};
+
+Enemy makeEnemy(Vector2 feet, float speedFactor);
+
+// Actualiza todos los enemigos. Si alguno te ve, avisa a los demás.
+void updateEnemies(std::vector<Enemy>& enemies, const Level& level, const Player& player,
+                   AlertInfo& alert, float dt);
+
+// Un ruido (por ejemplo, tu disparo) hace que los enemigos cercanos vayan a investigar.
+void makeNoise(std::vector<Enemy>& enemies, AlertInfo& alert, Vector2 pos, float radius);
+
+// Color del cono según el estado
+Color coneColor(const Enemy& e);

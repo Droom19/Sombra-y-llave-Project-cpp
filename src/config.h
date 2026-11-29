@@ -30,6 +30,29 @@ constexpr float PLAYER_W        = 26.0f;
 constexpr float PLAYER_H        = 58.0f;
 constexpr float PLAYER_CROUCH_H = 38.0f;
 
+// --- Enemigos ---------------------------------------------------------------
+constexpr float ENEMY_W = 28.0f;
+constexpr float ENEMY_H = 58.0f;
+constexpr float ENEMY_PATROL_SPEED = 90.0f;   // px/s patrullando
+constexpr float ENEMY_CHASE_SPEED  = 190.0f;  // px/s yendo a tu última posición
+constexpr float ENEMY_SLOW_FACTOR  = 0.6f;    // el enemigo del nivel 1 (tutorial) es más lento
+constexpr float ENEMY_TURN_PAUSE   = 0.8f;    // pausa al llegar a un borde antes de girarse
+constexpr float ENEMY_KEEP_DISTANCE = 150.0f; // al verte se acerca hasta esta distancia
+constexpr float SEARCH_TIME     = 5.0f;       // segundos buscando antes de volver a patrullar
+constexpr float SEARCH_TURN     = 1.2f;       // cada cuánto mira al otro lado mientras busca
+
+// --- Visión (linterna) -----------------------------------------------------
+constexpr float VISION_RANGE    = 260.0f;     // alcance del cono (px)
+constexpr float VISION_ANGLE    = 48.0f;      // apertura total del cono (grados)
+constexpr float VISION_TILT     = 10.0f;      // la linterna apunta un poco hacia abajo (grados)
+constexpr float CROUCH_VISION   = 0.6f;       // agachado solo te ven al 60 % del alcance
+constexpr int   VISION_RAYS     = 32;         // rayos para dibujar el cono
+
+// --- Iluminación -----------------------------------------------------------
+constexpr float DARKNESS        = 0.88f;      // 0 = sin oscuridad, 1 = negro total
+constexpr float PLAYER_LIGHT_RADIUS = 115.0f; // halo del jugador
+constexpr float LAMP_LIGHT_RADIUS   = 150.0f; // lámparas de emergencia
+
 // --- Cámara ---------------------------------------------------------------
 constexpr float CAMERA_LERP = 6.0f;      // más alto = la cámara sigue más rápido
 

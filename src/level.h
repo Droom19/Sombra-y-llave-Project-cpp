@@ -32,6 +32,16 @@ public:
     // ¿La caja choca con algún bloque macizo?
     bool overlapsSolid(const Rectangle& box) const;
 
+    // ¿Este bloque bloquea la luz y la vista? (metal y cajas sí; plataformas finas no)
+    bool blocksLight(int tx, int ty) const { return isSolid(tx, ty); }
+    // Lanza un rayo desde 'from' con ángulo 'angle' (radianes). Devuelve la distancia
+    // hasta el primer bloque que tapa la luz, o 'maxDist' si no choca con nada.
+    float castRay(Vector2 from, float angle, float maxDist) const;
+    // ¿Hay línea de visión directa entre a y b?
+    bool lineOfSight(Vector2 a, Vector2 b) const;
+    // ¿Hay suelo (bloque o plataforma) justo debajo de este punto?
+    bool groundAt(Vector2 p) const;
+
     // Cosas que se leen del mapa (posiciones en píxeles; las de personajes son "los pies")
     Vector2 playerStart{0, 0};
     std::vector<Vector2> enemySpawns;   // 'E'
