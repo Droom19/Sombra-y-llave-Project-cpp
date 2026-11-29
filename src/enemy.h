@@ -21,14 +21,17 @@ struct Enemy {
     int        facing = 1;                 // 1 derecha, -1 izquierda
     EnemyState state  = EnemyState::Patrol;
     bool  alive  = true;
-    bool  isBoss = false;
-    bool  hasKey = false;
+    bool  isBoss  = false;
+    bool  isHeavy = false;                 // "Pesado": más vida y escopeta de 3 balas
+    bool  hasKey  = false;
 
     float speedFactor = 1.0f;              // < 1 para el enemigo lento del tutorial
     float visionRange = 0, visionAngle = 0; // alcance (px) y apertura total (grados)
     float lookAngle   = 0;                 // hacia dónde apunta la linterna (radianes)
 
     float pauseTimer = 0;                  // pausa al girarse patrullando
+    float glanceTimer = 0;                 // cuenta atrás para mirar hacia atrás
+    float glancing = 0;                    // > 0: está mirando hacia atrás
     float searchTimer = 0, searchTurnTimer = 0;
     Vector2 target{0, 0};                  // posición a investigar
     bool  seesPlayer = false;
@@ -41,7 +44,7 @@ struct Enemy {
     bool  wantsShoot = false, wantsMelee = false;
 
     // Jefe
-    int   hp = 1;                          // los normales mueren de un disparo
+    int   hp = cfg::ENEMY_HP;              // cada disparo tuyo quita PLAYER_SHOT_DAMAGE
     bool  bossAlerted = false;             // el jefe, una vez te detecta, no te olvida
     float hurtTimer = 0;                   // parpadeo al recibir un disparo
 
@@ -61,6 +64,7 @@ struct AlertInfo {
 };
 
 Enemy makeEnemy(Vector2 feet, float speedFactor);
+Enemy makeHeavy(Vector2 feet);
 Enemy makeBoss(Vector2 feet);
 
 // Actualiza todos los enemigos. Si alguno te ve, avisa a los demás.

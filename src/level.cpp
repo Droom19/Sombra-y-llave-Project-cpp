@@ -16,6 +16,7 @@ void Level::load(const std::vector<std::string>& map) {
     for (auto& r : rows) r.resize(w, '.');   // todas las filas igual de largas
 
     enemySpawns.clear();
+    heavySpawns.clear();
     lamps.clear();
     hasBoss = false;
 
@@ -28,6 +29,7 @@ void Level::load(const std::vector<std::string>& map) {
             switch (c) {
                 case 'P': playerStart = feet; break;
                 case 'E': enemySpawns.push_back(feet); break;
+                case 'H': heavySpawns.push_back(feet); break;
                 case 'J': hasBoss = true; bossSpawn = feet; break;
                 case 'D': door = {x * TILE, (y - 1) * TILE, TILE, TILE * 2}; break;  // 'D' marca la parte de abajo
                 case 'L': lamps.push_back({x * TILE + TILE / 2, y * TILE + TILE / 2}); break;

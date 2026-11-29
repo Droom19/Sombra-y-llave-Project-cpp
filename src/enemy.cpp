@@ -12,6 +12,17 @@ Enemy makeEnemy(Vector2 feet, float speedFactor) {
     e.visionRange = cfg::VISION_RANGE;
     e.visionAngle = cfg::VISION_ANGLE;
     e.facing = GetRandomValue(0, 1) ? 1 : -1;
+    e.glanceTimer = GetRandomValue((int)(cfg::GLANCE_MIN * 10), (int)(cfg::GLANCE_MAX * 10)) / 10.0f;
+    return e;
+}
+
+Enemy makeHeavy(Vector2 feet) {
+    Enemy e = makeEnemy(feet, cfg::HEAVY_SPEED_FACTOR);
+    float w = cfg::ENEMY_W * cfg::HEAVY_SCALE, h = cfg::ENEMY_H * cfg::HEAVY_SCALE;
+    e.box = {feet.x - w / 2, feet.y - h, w, h};
+    e.isHeavy = true;
+    e.hp = cfg::HEAVY_HP;
+    e.fireInterval = cfg::HEAVY_FIRE_INTERVAL;
     return e;
 }
 
@@ -79,11 +90,21 @@ static void updateOne(Enemy& e, const Level& level, const Player& player, AlertI
 
     switch (e.state) {
     case EnemyState::Patrol:
-        if (e.pauseTimer > 0) {
+        if (e.glancing > 0) {                              // mirando por encima del hombro
+            e.glancing -= dt;
+            if (e.glancing <= 0) e.facing = -e.facing;     // vuelve a mirar al frente
+        } else if (e.pauseTimer > 0) {
             e.pauseTimer -= dt;
             if (e.pauseTimer <= 0) e.facing = -e.facing;   // termina la pausa: darse la vuelta
         } else if (canWalk(e, level, e.facing)) {
             e.vel.x = e.facing * patrolSpeed;
+            // De vez en cuando se para y mira hacia atrás
+            e.glanceTimer -= dt;
+            if (e.glanceTimer <= 0) {
+                e.glancing = cfg::GLANCE_TIME;
+                e.facing = -e.facing;
+                e.glanceTimer = GetRandomValue((int)(cfg::GLANCE_MIN * 10), (int)(cfg::GLANCE_MAX * 10)) / 10.0f;
+            }
         } else {
             e.pauseTimer = cfg::ENEMY_TURN_PAUSE;          // llegó a un borde: esperar un poco
         }

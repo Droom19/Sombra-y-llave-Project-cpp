@@ -73,14 +73,21 @@ static void startLevel(Game& g, int index) {
         e.fireInterval = cfg::ENEMY_FIRE_INTERVAL[li];
         g.enemies.push_back(e);
     }
-    // La llave: en el nivel del jefe la lleva él; si no, un enemigo elegido al azar
+    // La llave: en el nivel del jefe la lleva él; si no, un guardia normal elegido al azar.
+    // (Se elige antes de añadir a los Pesados para que siempre sea un guardia normal.)
     g.key = Key{};
+    int normalCount = (int)g.enemies.size();
+    for (Vector2 spawn : g.level.heavySpawns) {
+        Enemy e = makeHeavy(spawn);
+        e.damage = cfg::ENEMY_DAMAGE[li];   // daño de cada bala de escopeta
+        g.enemies.push_back(e);
+    }
     if (g.level.hasBoss) {
         Enemy boss = makeBoss(g.level.bossSpawn);
         boss.hasKey = true;
         g.enemies.push_back(boss);
-    } else if (!g.enemies.empty()) {
-        g.enemies[GetRandomValue(0, (int)g.enemies.size() - 1)].hasKey = true;
+    } else if (normalCount > 0) {
+        g.enemies[GetRandomValue(0, normalCount - 1)].hasKey = true;
     }
     for (bool& done : g.tutorialDone) done = false;
 
@@ -154,6 +161,10 @@ static void updatePlaying(Game& g, float dt) {
     if (std::fabs(p.vel.x) > 20 && p.onGround) g.tutorialDone[0] = true;
     if (in.jumpPressed) g.tutorialDone[1] = true;
 
+    // Pasos: si caminas de pie hacen ruido y los guardias cercanos lo oyen (agachado eres silencioso)
+    if (p.onGround && !p.crouching && std::fabs(p.vel.x) > cfg::FOOTSTEP_SPEED)
+        makeNoise(g.enemies, g.alert, p.center(), cfg::HEARING_RADIUS);
+
     // --- Abatir con E (silencioso) ---
     g.takedownTarget = findTakedownTarget(g);
     if (in.takedown && g.takedownTarget >= 0) {
@@ -166,10 +177,24 @@ static void updatePlaying(Game& g, float dt) {
     for (Enemy& e : g.enemies) {
         if (!e.alive) continue;
         if (e.wantsShoot) {
+            // Apuntan adelantándose: a dónde estarás cuando llegue la bala
             Vector2 from = e.gunPos(), to = p.center();
+            float travel = Vector2Distance(from, to) / cfg::ENEMY_BULLET_SPEED;
+            to.x += p.vel.x * travel * cfg::ENEMY_AIM_LEAD;
+            to.y += p.vel.y * travel * cfg::ENEMY_AIM_LEAD;
             float spread = GetRandomValue(-100, 100) / 100.0f * cfg::ENEMY_AIM_SPREAD * DEG2RAD;
             float angle = std::atan2(to.y - from.y, to.x - from.x) + spread;
-            g.bullets.push_back(makeBullet(from, angle, cfg::ENEMY_BULLET_SPEED, false, e.damage));
+            if (e.isHeavy) {
+                // Escopeta: 3 balas a la vez (arriba, centro y abajo) con alcance corto
+                for (int k = -1; k <= 1; k++) {
+                    Bullet b = makeBullet(from, angle + k * cfg::SHOTGUN_SPREAD * DEG2RAD,
+                                          cfg::ENEMY_BULLET_SPEED, false, e.damage);
+                    b.life = cfg::SHOTGUN_RANGE / cfg::ENEMY_BULLET_SPEED;
+                    g.bullets.push_back(b);
+                }
+            } else {
+                g.bullets.push_back(makeBullet(from, angle, cfg::ENEMY_BULLET_SPEED, false, e.damage));
+            }
         }
         if (e.wantsMelee) p.takeDamage(e.damage, e.center());
     }
@@ -182,15 +207,11 @@ static void updatePlaying(Game& g, float dt) {
                 Enemy& e = g.enemies[i];
                 if (!e.alive || !CheckCollisionPointRec(b.pos, e.box)) continue;
                 b.alive = false;
-                if (e.isBoss) {
-                    // El jefe aguanta: cada disparo le quita BOSS_SHOT_DAMAGE y lo pone en alerta
-                    e.hp -= cfg::BOSS_SHOT_DAMAGE;
-                    e.hurtTimer = 0.15f;
-                    e.bossAlerted = true;
-                    if (e.hp <= 0) killEnemy(g, i);
-                } else {
-                    killEnemy(g, i);   // un disparo elimina a un enemigo normal
-                }
+                // Cada disparo quita PLAYER_SHOT_DAMAGE: guardia 1 disparo, Pesado 3, jefe 5
+                e.hp -= cfg::PLAYER_SHOT_DAMAGE;
+                e.hurtTimer = 0.15f;
+                if (e.isBoss) e.bossAlerted = true;
+                if (e.hp <= 0) killEnemy(g, i);
                 break;
             }
         } else if (CheckCollisionPointRec(b.pos, p.box)) {
@@ -278,9 +299,11 @@ static void drawWorld(const Game& g) {
     for (const Enemy& e : g.enemies) {
         if (!e.alive) continue;
         Color body = e.isBoss ? Color{110, 20, 25, 255} : Color{170, 40, 40, 255};  // jefe: rojo oscuro
+        if (e.isHeavy) body = {140, 45, 35, 255};
         if (e.hurtTimer > 0) body = WHITE;                                          // destello al recibir un disparo
         DrawRectangleRec(e.box, body);
         if (e.isBoss) DrawRectangleLinesEx(e.box, 3, GOLD);                         // detalles dorados
+        if (e.isHeavy) DrawRectangleLinesEx(e.box, 3, {120, 120, 120, 255});        // armadura gris
         Vector2 gp = e.gunPos();
         DrawLineEx({gp.x - e.facing * 14 * e.scale(), gp.y}, gp, 4 * e.scale(), DARKGRAY);
     }
@@ -375,7 +398,7 @@ static void drawTutorial(const Game& g) {
         "A / D para moverte",
         "W / Espacio para saltar (también en paredes)",
         "Mouse para apuntar y click izquierdo para disparar",
-        "Acércate sin que te vea y presiona E para abatir",
+        "Acércate agachado (S) sin que te vea y pulsa E",
         "Recoge la llave",
         "Ve a la puerta",
     };
@@ -396,6 +419,8 @@ static void drawTutorial(const Game& g) {
     }
     DrawText("Evita su linterna. Si te ve, te ataca (2 de daño por golpe)",
              x + 12, y + h + 8, 18, {255, 200, 90, 255});
+    DrawText("Si caminas de pie cerca, oye tus pasos",
+             x + 12, y + h + 30, 18, {255, 200, 90, 255});
 }
 
 static void drawHUD(const Game& g) {

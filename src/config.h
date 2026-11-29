@@ -40,19 +40,29 @@ constexpr float ENEMY_TURN_PAUSE   = 0.8f;    // pausa al llegar a un borde ante
 constexpr float SEARCH_TIME     = 5.0f;       // segundos buscando antes de volver a patrullar
 constexpr float SEARCH_TURN     = 1.2f;       // cada cuánto mira al otro lado mientras busca
 
+// Percepción extra de los guardias
+constexpr float HEARING_RADIUS  = 230.0f;     // oyen tus pasos si caminas de pie a esta distancia
+constexpr float FOOTSTEP_SPEED  = 150.0f;     // a partir de esta velocidad (y de pie) haces ruido al caminar
+constexpr float GLANCE_MIN      = 3.0f;       // patrullando, miran hacia atrás cada 3-6 s...
+constexpr float GLANCE_MAX      = 6.0f;
+constexpr float GLANCE_TIME     = 0.7f;       // ...durante este tiempo
+
 // --- Combate ---------------------------------------------------------------
 constexpr int   PLAYER_MAX_HP       = 15;     // vida del jugador (completa al empezar cada nivel)
 constexpr float PLAYER_INVULN_TIME  = 0.5f;   // invulnerabilidad tras recibir daño
 constexpr float KNOCKBACK_X         = 300.0f; // empujón al recibir daño
 constexpr float KNOCKBACK_Y         = 220.0f;
 constexpr float PLAYER_FIRE_COOLDOWN = 0.25f; // tiempo mínimo entre tus disparos
-constexpr float PLAYER_BULLET_SPEED = 1100.0f;
+constexpr float PLAYER_BULLET_SPEED = 1400.0f;
+constexpr int   PLAYER_SHOT_DAMAGE  = 4;      // lo que quita cada disparo tuyo
 constexpr float NOISE_RADIUS        = 650.0f; // tus disparos se oyen hasta esta distancia
 constexpr float TAKEDOWN_RANGE      = 64.0f;  // distancia para abatir con E
 
-constexpr float ENEMY_BULLET_SPEED  = 520.0f;
+constexpr int   ENEMY_HP            = 4;      // guardia normal: muere de 1 disparo
+constexpr float ENEMY_BULLET_SPEED  = 800.0f;
 constexpr float ENEMY_AIM_SPREAD    = 4.0f;   // imprecisión de su puntería (grados)
-constexpr float ENEMY_REACTION      = 0.4f;   // tardan esto en disparar la primera vez que te ven
+constexpr float ENEMY_AIM_LEAD      = 0.7f;   // cuánto se adelantan a tu movimiento al apuntar (0 = nada)
+constexpr float ENEMY_REACTION      = 0.25f;  // tardan esto en disparar la primera vez que te ven
 constexpr float MELEE_RANGE         = 52.0f;  // a esta distancia te golpean cuerpo a cuerpo
 constexpr float MELEE_INTERVAL      = 0.8f;   // segundos entre golpes
 
@@ -60,12 +70,19 @@ constexpr float MELEE_INTERVAL      = 0.8f;   // segundos entre golpes
 constexpr int   ENEMY_DAMAGE[5]        = {2, 2, 3, 3, 3};               // daño por golpe (dpg)
 constexpr float ENEMY_FIRE_INTERVAL[5] = {1.2f, 1.05f, 0.9f, 0.75f, 0.6f}; // segundos entre disparos
 
+// --- Pesado: entre el guardia y el jefe, con escopeta --------------------------
+constexpr float HEAVY_SCALE        = 1.2f;   // 1.2 veces más grande que un guardia
+constexpr int   HEAVY_HP           = 12;     // 3 disparos
+constexpr float HEAVY_SPEED_FACTOR = 0.8f;
+constexpr float HEAVY_FIRE_INTERVAL = 1.6f;  // segundos entre disparos de escopeta
+constexpr float SHOTGUN_SPREAD     = 12.0f;  // ángulo entre las 3 balas (arriba, centro, abajo)
+constexpr float SHOTGUN_RANGE      = 380.0f; // alcance de las balas de escopeta (px)
+
 // --- Jefe (nivel 5) ----------------------------------------------------------
 constexpr const char* BOSS_NAME   = "COMANDANTE KRAG";
 constexpr float BOSS_W            = ENEMY_W * 1.5f;   // 1.5 veces más grande
 constexpr float BOSS_H            = ENEMY_H * 1.5f;
-constexpr int   BOSS_HP           = 20;
-constexpr int   BOSS_SHOT_DAMAGE  = 4;      // lo que le quita cada disparo tuyo (5 disparos)
+constexpr int   BOSS_HP           = 20;     // 5 disparos
 constexpr int   BOSS_DAMAGE       = 5;      // su daño por disparo o golpe
 constexpr float BOSS_FIRE_INTERVAL = 1.0f;  // segundos entre sus disparos
 constexpr float BOSS_SPEED_FACTOR = 0.8f;   // armadura pesada: algo más lento

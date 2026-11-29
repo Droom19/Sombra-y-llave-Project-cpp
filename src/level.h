@@ -45,6 +45,7 @@ public:
     // Cosas que se leen del mapa (posiciones en píxeles; las de personajes son "los pies")
     Vector2 playerStart{0, 0};
     std::vector<Vector2> enemySpawns;   // 'E'
+    std::vector<Vector2> heavySpawns;   // 'H' (Pesado con escopeta)
     bool    hasBoss = false;            // 'J'
     Vector2 bossSpawn{0, 0};
     Rectangle door{0, 0, 0, 0};         // 'D' (la puerta ocupa 1 bloque de ancho y 2 de alto)
