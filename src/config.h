@@ -37,9 +37,28 @@ constexpr float ENEMY_PATROL_SPEED = 90.0f;   // px/s patrullando
 constexpr float ENEMY_CHASE_SPEED  = 190.0f;  // px/s yendo a tu última posición
 constexpr float ENEMY_SLOW_FACTOR  = 0.6f;    // el enemigo del nivel 1 (tutorial) es más lento
 constexpr float ENEMY_TURN_PAUSE   = 0.8f;    // pausa al llegar a un borde antes de girarse
-constexpr float ENEMY_KEEP_DISTANCE = 150.0f; // al verte se acerca hasta esta distancia
 constexpr float SEARCH_TIME     = 5.0f;       // segundos buscando antes de volver a patrullar
 constexpr float SEARCH_TURN     = 1.2f;       // cada cuánto mira al otro lado mientras busca
+
+// --- Combate ---------------------------------------------------------------
+constexpr int   PLAYER_MAX_HP       = 15;     // vida del jugador (completa al empezar cada nivel)
+constexpr float PLAYER_INVULN_TIME  = 0.5f;   // invulnerabilidad tras recibir daño
+constexpr float KNOCKBACK_X         = 300.0f; // empujón al recibir daño
+constexpr float KNOCKBACK_Y         = 220.0f;
+constexpr float PLAYER_FIRE_COOLDOWN = 0.25f; // tiempo mínimo entre tus disparos
+constexpr float PLAYER_BULLET_SPEED = 1100.0f;
+constexpr float NOISE_RADIUS        = 650.0f; // tus disparos se oyen hasta esta distancia
+constexpr float TAKEDOWN_RANGE      = 64.0f;  // distancia para abatir con E
+
+constexpr float ENEMY_BULLET_SPEED  = 520.0f;
+constexpr float ENEMY_AIM_SPREAD    = 4.0f;   // imprecisión de su puntería (grados)
+constexpr float ENEMY_REACTION      = 0.4f;   // tardan esto en disparar la primera vez que te ven
+constexpr float MELEE_RANGE         = 52.0f;  // a esta distancia te golpean cuerpo a cuerpo
+constexpr float MELEE_INTERVAL      = 0.8f;   // segundos entre golpes
+
+// Por nivel (índice 0 = nivel 1 ... 4 = nivel 5)
+constexpr int   ENEMY_DAMAGE[5]        = {2, 2, 3, 3, 3};               // daño por golpe (dpg)
+constexpr float ENEMY_FIRE_INTERVAL[5] = {1.2f, 1.05f, 0.9f, 0.75f, 0.6f}; // segundos entre disparos
 
 // --- Visión (linterna) -----------------------------------------------------
 constexpr float VISION_RANGE    = 260.0f;     // alcance del cono (px)

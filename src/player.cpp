@@ -16,6 +16,26 @@ void Player::reset(Vector2 feetPos) {
     onGround = crouching = false;
     facing = 1; wallDir = 0;
     coyoteTimer = jumpBufferTimer = wallLockTimer = 0;
+    hp = cfg::PLAYER_MAX_HP;
+    invulnTimer = shootCooldown = muzzleTimer = 0;
+}
+
+bool Player::takeDamage(int amount, Vector2 from) {
+    if (invulnTimer > 0 || hp <= 0) return false;
+    hp -= amount;
+    if (hp < 0) hp = 0;
+    invulnTimer = cfg::PLAYER_INVULN_TIME;
+    // Empujón hacia el lado contrario al golpe
+    int dir = (center().x >= from.x) ? 1 : -1;
+    vel.x = dir * cfg::KNOCKBACK_X;
+    vel.y = -cfg::KNOCKBACK_Y;
+    wallLockTimer = 0.15f;   // durante un instante el empujón manda sobre el teclado
+    return true;
+}
+
+Vector2 Player::gunTip() const {
+    Vector2 s = shoulder();
+    return {s.x + std::cos(aimAngle) * 32, s.y + std::sin(aimAngle) * 32};
 }
 
 PlayerInput readPlayerInput(Camera2D cam) {
@@ -25,6 +45,8 @@ PlayerInput readPlayerInput(Camera2D cam) {
     in.jumpPressed = IsKeyPressed(KEY_W) || IsKeyPressed(KEY_SPACE);
     in.jumpHeld    = IsKeyDown(KEY_W)    || IsKeyDown(KEY_SPACE);
     in.crouch      = IsKeyDown(KEY_S);
+    in.shoot       = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+    in.takedown    = IsKeyPressed(KEY_E);
     in.mouseWorld  = GetScreenToWorld2D(GetMousePosition(), cam);
     return in;
 }
@@ -100,9 +122,14 @@ void Player::update(float dt, const Level& level, const PlayerInput& in) {
     onGround = r.onGround;
 
     // --- Apuntar: el personaje mira hacia el mouse ---------------------------------
-    Vector2 shoulder = {box.x + box.width / 2, box.y + 18};
-    aimAngle = std::atan2(mouseWorld.y - shoulder.y, mouseWorld.x - shoulder.x);
-    facing = (mouseWorld.x >= shoulder.x) ? 1 : -1;
+    Vector2 sh = shoulder();
+    aimAngle = std::atan2(mouseWorld.y - sh.y, mouseWorld.x - sh.x);
+    facing = (mouseWorld.x >= sh.x) ? 1 : -1;
 
     if (onGround && std::fabs(vel.x) > 5) animTime += dt;
+
+    // Temporizadores de combate
+    if (invulnTimer > 0)   invulnTimer -= dt;
+    if (shootCooldown > 0) shootCooldown -= dt;
+    if (muzzleTimer > 0)   muzzleTimer -= dt;
 }

@@ -33,10 +33,17 @@ struct Enemy {
     bool  seesPlayer = false;
     float animTime = 0;
 
+    // Combate: el enemigo "pide" atacar y main.cpp crea la bala o aplica el golpe
+    int   damage = 2;                      // daño por golpe (dpg)
+    float fireInterval = 1.2f;             // segundos entre disparos
+    float fireTimer = 0, meleeTimer = 0;
+    bool  wantsShoot = false, wantsMelee = false;
+
     std::vector<Vector2> cone;             // puntos del cono ya recortado por las paredes
 
     Vector2 eye()    const { return {box.x + box.width / 2 + facing * 6.0f, box.y + 14}; }
     Vector2 center() const { return {box.x + box.width / 2, box.y + box.height / 2}; }
+    Vector2 gunPos() const { return {box.x + box.width / 2 + facing * 20.0f, box.y + 24}; }
 };
 
 // Información compartida por todos los enemigos sobre dónde estás

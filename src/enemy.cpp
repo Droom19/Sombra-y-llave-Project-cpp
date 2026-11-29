@@ -81,10 +81,20 @@ static void updateOne(Enemy& e, const Level& level, const Player& player, AlertI
             investigate(e, alert.lastKnown);
             break;
         }
-        float dx = player.center().x - e.center().x;
+        Vector2 pc = player.center(), ec = e.center();
+        float dx = pc.x - ec.x, dy = pc.y - ec.y;
         e.facing = dx > 0 ? 1 : -1;
-        if (std::fabs(dx) > cfg::ENEMY_KEEP_DISTANCE && canWalk(e, level, e.facing))
-            e.vel.x = e.facing * chaseSpeed;
+        bool inMelee = std::fabs(dx) < cfg::MELEE_RANGE && std::fabs(dy) < cfg::MELEE_RANGE;
+        // Se acerca a ti mientras dispara; si te alcanza, golpea cuerpo a cuerpo
+        if (!inMelee && canWalk(e, level, e.facing)) e.vel.x = e.facing * chaseSpeed;
+        e.fireTimer  -= dt;
+        e.meleeTimer -= dt;
+        if (inMelee) {
+            if (e.meleeTimer <= 0) { e.wantsMelee = true; e.meleeTimer = cfg::MELEE_INTERVAL; }
+        } else if (e.fireTimer <= 0) {
+            e.wantsShoot = true;
+            e.fireTimer = e.fireInterval;
+        }
         break;
     }
 
@@ -140,8 +150,13 @@ void updateEnemies(std::vector<Enemy>& enemies, const Level& level, const Player
     bool anyoneSees = false;
     for (Enemy& e : enemies) {
         if (!e.alive) continue;
+        e.wantsShoot = e.wantsMelee = false;
         e.seesPlayer = canSee(e, player, level);
         if (e.seesPlayer) {
+            if (e.state != EnemyState::Chase) {   // te acaba de ver: tarda un poco en reaccionar
+                e.fireTimer  = cfg::ENEMY_REACTION;
+                e.meleeTimer = cfg::ENEMY_REACTION;
+            }
             e.state = EnemyState::Chase;
             anyoneSees = true;
         }

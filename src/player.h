@@ -10,6 +10,8 @@ struct PlayerInput {
     bool  jumpPressed = false; // se pulsó saltar este frame
     bool  jumpHeld    = false; // se mantiene saltar
     bool  crouch      = false;
+    bool  shoot       = false; // click izquierdo mantenido
+    bool  takedown    = false; // se pulsó E este frame
     Vector2 mouseWorld{0, 0};  // posición del mouse en el mundo
 };
 PlayerInput readPlayerInput(Camera2D cam);  // lee teclado y mouse
@@ -26,9 +28,19 @@ struct Player {
 
     float coyoteTimer = 0, jumpBufferTimer = 0, wallLockTimer = 0;
 
-    void reset(Vector2 feetPos);                       // colocar en el inicio del nivel
+    // Combate
+    int   hp = 0;
+    float invulnTimer   = 0;   // > 0: no recibe daño (y parpadea)
+    float shootCooldown = 0;   // > 0: todavía no puede volver a disparar
+    float muzzleTimer   = 0;   // > 0: se dibuja el destello del cañón
+
+    void reset(Vector2 feetPos);                       // colocar en el inicio del nivel (vida completa)
     void update(float dt, const Level& level, const PlayerInput& in);
+    // Recibe daño desde la posición 'from'. Devuelve false si era invulnerable.
+    bool takeDamage(int amount, Vector2 from);
 
     Vector2 center() const { return {box.x + box.width / 2, box.y + box.height / 2}; }
+    Vector2 shoulder() const { return {box.x + box.width / 2, box.y + (crouching ? 12.0f : 18.0f)}; }
+    Vector2 gunTip() const;                            // punta del arma (de ahí salen las balas)
     Vector2 feet()   const { return {box.x + box.width / 2, box.y + box.height}; }
 };
