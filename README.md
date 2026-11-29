@@ -6,7 +6,8 @@ Recorres una base industrial a oscuras haciendo parkour, evitas las linternas de
 te espera el jefe.
 
 Todo el arte está dibujado con las funciones de raylib (rectángulos, círculos, triángulos y
-líneas) y todos los sonidos se generan por código: el juego no usa imágenes ni audios externos.
+líneas) y los efectos de sonido se generan por código: el juego no usa imágenes externas, y el
+único audio externo es la música de fondo.
 
 ![Pelea contra el jefe en el nivel 5](docs/capturas/jefe.png)
 
@@ -29,7 +30,7 @@ líneas) y todos los sonidos se generan por código: el juego no usa imágenes n
   - **Jefe (Comandante Krag):** 1.5 veces más grande, muere de 5 disparos, hace 5 de daño, no se le
     puede abatir y una vez que te detecta no te olvida.
 - **Efectos:** destello del cañón, chispas, partículas, números de daño flotantes y temblor de cámara.
-- **Sonido:** 11 efectos y una música ambiental, todos generados por código.
+- **Sonido:** 11 efectos generados por código y música de fondo synthwave (ver Créditos).
 
 ## Controles
 
@@ -157,4 +158,7 @@ docs/capturas/        capturas para este README
 
 - **[raylib](https://github.com/raysan5/raylib)** — biblioteca para videojuegos creada por
   Ramon Santamaria ([@raysan5](https://github.com/raysan5)) y colaboradores, con licencia zlib/libpng.
-- Arte y sonido originales, generados por código para este proyecto.
+- **Música de fondo:** "Slow Sci-Fi Synthwave Underscore" de **Cyberwave Orchestra**
+  ([Pixabay](https://pixabay.com/), Licencia de Contenido de Pixabay). Se incluye solo para la
+  entrega de esta tarea; no se distribuye por separado.
+- Arte y efectos de sonido originales, generados por código para este proyecto.
