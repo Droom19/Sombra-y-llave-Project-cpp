@@ -1,9 +1,9 @@
-// effects.cpp — partículas y otros efectos.
+// effects.cpp — particles and other effects.
 #include "effects.h"
 #include <algorithm>
 #include <cmath>
 
-// Número al azar entre a y b (con decimales)
+// Random number between a and b (with decimals)
 static float randf(float a, float b) { return a + (b - a) * GetRandomValue(0, 10000) / 10000.0f; }
 
 void Effects::clear() {
@@ -24,14 +24,14 @@ void Effects::update(float dt) {
                     particles.end());
 
     for (FloatText& t : texts) {
-        t.pos.y -= 40 * dt;   // los números suben
+        t.pos.y -= 40 * dt;   // the numbers float up
         t.life  -= dt;
     }
     texts.erase(std::remove_if(texts.begin(), texts.end(),
                                [](const FloatText& t) { return t.life <= 0; }),
                 texts.end());
 
-    shakePower = std::fmax(0.0f, shakePower - 40 * dt);   // el temblor se calma solo
+    shakePower = std::fmax(0.0f, shakePower - 40 * dt);   // the shake calms down on its own
 }
 
 void Effects::sparks(Vector2 pos, int count, Color color) {
@@ -49,10 +49,10 @@ void Effects::sparks(Vector2 pos, int count, Color color) {
 }
 
 void Effects::burst(Vector2 pos, Color armor) {
-    // Trozos de armadura que salen volando y caen
+    // Armor pieces that fly off and fall
     for (int i = 0; i < 18; i++) {
         Particle p;
-        float a = randf(-PI, 0), speed = randf(120, 380);   // hacia arriba y a los lados
+        float a = randf(-PI, 0), speed = randf(120, 380);   // upwards and to the sides
         p.pos = {pos.x + randf(-8, 8), pos.y + randf(-12, 12)};
         p.vel = {std::cos(a) * speed, std::sin(a) * speed};
         p.maxLife = p.life = randf(0.5f, 0.9f);
@@ -61,7 +61,7 @@ void Effects::burst(Vector2 pos, Color armor) {
         p.color = (i % 3 == 0) ? Color{60, 60, 65, 255} : armor;
         particles.push_back(p);
     }
-    // Humo que sube despacio
+    // Smoke that rises slowly
     for (int i = 0; i < 10; i++) {
         Particle p;
         p.pos = {pos.x + randf(-14, 14), pos.y + randf(-14, 14)};
@@ -88,14 +88,14 @@ Vector2 Effects::shakeOffset() const {
 void Effects::draw() const {
     for (const Particle& p : particles) {
         Color c = p.color;
-        c.a = (unsigned char)(c.a * (p.life / p.maxLife));   // se desvanecen
+        c.a = (unsigned char)(c.a * (p.life / p.maxLife));   // they fade out
         DrawCircleV(p.pos, p.size, c);
     }
     for (const FloatText& t : texts) {
         Color c = t.color;
         c.a = (unsigned char)(255 * std::fmin(1.0f, t.life / 0.4f));
         int w = MeasureText(t.text.c_str(), 22);
-        DrawText(t.text.c_str(), (int)t.pos.x - w / 2 + 2, (int)t.pos.y + 2, 22, Color{0, 0, 0, c.a});  // sombra
+        DrawText(t.text.c_str(), (int)t.pos.x - w / 2 + 2, (int)t.pos.y + 2, 22, Color{0, 0, 0, c.a});  // shadow
         DrawText(t.text.c_str(), (int)t.pos.x - w / 2, (int)t.pos.y, 22, c);
     }
 }

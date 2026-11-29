@@ -1,11 +1,11 @@
-// level.cpp — carga del mapa y colisiones con la cuadrícula.
+// level.cpp — map loading and collisions against the grid.
 #include "level.h"
 #include <cmath>
 #include "config.h"
 
 using cfg::TILE;
 
-// Convierte una coordenada en píxeles a índice de bloque
+// Converts a pixel coordinate into a tile index
 static int toTile(float px) { return (int)std::floor(px / TILE); }
 
 void Level::load(const std::vector<std::string>& map) {
@@ -13,27 +13,27 @@ void Level::load(const std::vector<std::string>& map) {
     h = (int)rows.size();
     w = 0;
     for (const auto& r : rows) if ((int)r.size() > w) w = (int)r.size();
-    for (auto& r : rows) r.resize(w, '.');   // todas las filas igual de largas
+    for (auto& r : rows) r.resize(w, '.');   // make every row the same length
 
     enemySpawns.clear();
     heavySpawns.clear();
     lamps.clear();
     hasBoss = false;
 
-    // Buscar los caracteres especiales, guardar su posición y dejar el bloque vacío
+    // Find the special characters, store their position and leave the tile empty
     for (int y = 0; y < h; y++) {
         for (int x = 0; x < w; x++) {
             char c = rows[y][x];
-            // Los personajes aparecen con los pies en el fondo de su bloque
+            // Characters spawn with their feet at the bottom of their tile
             Vector2 feet = {x * TILE + TILE / 2, (y + 1) * TILE};
             switch (c) {
                 case 'P': playerStart = feet; break;
                 case 'E': enemySpawns.push_back(feet); break;
                 case 'H': heavySpawns.push_back(feet); break;
-                case 'J': hasBoss = true; bossSpawn = feet; break;
-                case 'D': door = {x * TILE, (y - 1) * TILE, TILE, TILE * 2}; break;  // 'D' marca la parte de abajo
+                case 'X': hasBoss = true; bossSpawn = feet; break;
+                case 'D': door = {x * TILE, (y - 1) * TILE, TILE, TILE * 2}; break;  // 'D' marks the bottom part
                 case 'L': lamps.push_back({x * TILE + TILE / 2, y * TILE + TILE / 2}); break;
-                default: continue;   // bloque normal: no tocar
+                default: continue;   // normal tile: leave it alone
             }
             rows[y][x] = '.';
         }
@@ -44,13 +44,13 @@ float Level::pixelWidth()  const { return w * TILE; }
 float Level::pixelHeight() const { return h * TILE; }
 
 char Level::tileAt(int tx, int ty) const {
-    if (tx < 0 || ty < 0 || tx >= w || ty >= h) return '#';  // los bordes son pared
+    if (tx < 0 || ty < 0 || tx >= w || ty >= h) return '#';  // the borders are walls
     return rows[ty][tx];
 }
 
 bool Level::isSolid(int tx, int ty) const {
     char c = tileAt(tx, ty);
-    return c == '#' || c == 'B';   // '#' metal, 'B' caja
+    return c == '#' || c == 'B';   // '#' metal, 'B' box
 }
 
 bool Level::isPlatform(int tx, int ty) const { return tileAt(tx, ty) == '='; }
@@ -59,7 +59,7 @@ MoveResult Level::moveBox(Rectangle& b, Vector2& v, float dt) const {
     MoveResult r;
     const float eps = 0.01f;
 
-    // 1) Eje X: mover y, si quedamos dentro de un bloque, retroceder hasta su borde
+    // 1) X axis: move, and if we end up inside a tile, step back to its edge
     b.x += v.x * dt;
     int ty0 = toTile(b.y), ty1 = toTile(b.y + b.height - eps);
     if (v.x > 0) {
@@ -72,7 +72,7 @@ MoveResult Level::moveBox(Rectangle& b, Vector2& v, float dt) const {
             if (isSolid(tx, ty)) { b.x = (tx + 1) * TILE; v.x = 0; r.wall = -1; break; }
     }
 
-    // 2) Eje Y: lo mismo en vertical. Las plataformas '=' solo frenan si venimos desde arriba.
+    // 2) Y axis: same thing vertically. '=' platforms only stop you when coming from above.
     float oldBottom = b.y + b.height;
     b.y += v.y * dt;
     int tx0 = toTile(b.x), tx1 = toTile(b.x + b.width - eps);
@@ -95,7 +95,7 @@ MoveResult Level::moveBox(Rectangle& b, Vector2& v, float dt) const {
 bool Level::touchingWall(const Rectangle& b, int dir) const {
     float x = (dir > 0) ? b.x + b.width + 1.0f : b.x - 1.0f;
     int tx = toTile(x);
-    // Revisamos solo la parte central del cuerpo para no "pegarnos" a esquinas
+    // Only check the middle of the body so we don't "stick" to corners
     int ty0 = toTile(b.y + 6), ty1 = toTile(b.y + b.height - 6);
     for (int ty = ty0; ty <= ty1; ty++)
         if (isSolid(tx, ty)) return true;
@@ -111,8 +111,8 @@ bool Level::overlapsSolid(const Rectangle& b) const {
     return false;
 }
 
-// Raycast con el algoritmo DDA: avanzamos de borde de bloque en borde de bloque
-// (en X o en Y, el que esté más cerca) hasta encontrar un bloque que tape la luz.
+// Raycast with the DDA algorithm: we step from tile edge to tile edge
+// (in X or in Y, whichever is closer) until we find a tile that blocks light.
 float Level::castRay(Vector2 o, float angle, float maxDist) const {
     float dx = std::cos(angle), dy = std::sin(angle);
     int tx = toTile(o.x), ty = toTile(o.y);
@@ -121,10 +121,10 @@ float Level::castRay(Vector2 o, float angle, float maxDist) const {
     const float BIG = 1e30f;
     int stepX = dx > 0 ? 1 : -1;
     int stepY = dy > 0 ? 1 : -1;
-    // Distancia del rayo para cruzar un bloque entero en X / en Y
+    // Ray distance needed to cross a whole tile in X / in Y
     float tDeltaX = dx != 0 ? std::fabs(TILE / dx) : BIG;
     float tDeltaY = dy != 0 ? std::fabs(TILE / dy) : BIG;
-    // Distancia hasta el primer borde vertical / horizontal
+    // Distance to the first vertical / horizontal edge
     float tMaxX = dx > 0 ? ((tx + 1) * TILE - o.x) / dx : (dx < 0 ? (tx * TILE - o.x) / dx : BIG);
     float tMaxY = dy > 0 ? ((ty + 1) * TILE - o.y) / dy : (dy < 0 ? (ty * TILE - o.y) / dy : BIG);
 

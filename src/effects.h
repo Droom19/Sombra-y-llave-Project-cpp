@@ -1,4 +1,4 @@
-// effects.h — efectos visuales: chispas, partículas, números de daño y temblor de cámara.
+// effects.h — visual effects: sparks, particles, damage numbers and camera shake.
 #pragma once
 #include <string>
 #include <vector>
@@ -6,9 +6,9 @@
 
 struct Particle {
     Vector2 pos{0, 0}, vel{0, 0};
-    float life = 0, maxLife = 1;   // segundos que le quedan / que dura en total
+    float life = 0, maxLife = 1;   // seconds left / total lifetime
     float size = 2;
-    float gravity = 0;             // px/s² hacia abajo
+    float gravity = 0;             // px/s² downwards
     Color color = WHITE;
 };
 
@@ -24,13 +24,13 @@ public:
     void clear();
     void update(float dt);
 
-    void sparks(Vector2 pos, int count, Color color);        // chispas (bala contra metal)
-    void burst(Vector2 pos, Color armor);                    // al eliminar a un enemigo
-    void text(Vector2 pos, const std::string& t, Color c);   // número flotante ("-3")
-    void shake(float power);                                 // temblor de cámara (px)
+    void sparks(Vector2 pos, int count, Color color);        // sparks (bullet against metal)
+    void burst(Vector2 pos, Color armor);                    // when an enemy is eliminated
+    void text(Vector2 pos, const std::string& t, Color c);   // floating number ("-3")
+    void shake(float power);                                 // camera shake (px)
 
-    Vector2 shakeOffset() const;   // desplazamiento de cámara de este frame
-    void draw() const;             // dibuja en coordenadas del mundo
+    Vector2 shakeOffset() const;   // camera offset for this frame
+    void draw() const;             // draws in world coordinates
 
 private:
     std::vector<Particle>  particles;

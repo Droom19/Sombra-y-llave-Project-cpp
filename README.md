@@ -1,164 +1,162 @@
 # Sombra y Llave
 
-Juego 2D de **plataformas, sigilo y disparos** hecho en **C++17** con **[raylib](https://www.raylib.com/)**.
-Recorres una base industrial a oscuras haciendo parkour, evitas las linternas de los guardias
-(o los eliminas), consigues la llave que lleva uno de ellos y la llevas a la puerta. En el nivel 5
-te espera el jefe.
+A 2D **platformer, stealth and shooter** game written in **C++17** with **[raylib](https://www.raylib.com/)**.
+You make your way through a dark industrial base doing parkour, avoid the guards' flashlights
+(or take them out), get the key one of them is carrying and bring it to the door. A boss waits
+for you on level 5.
 
-Todo el arte está dibujado con las funciones de raylib (rectángulos, círculos, triángulos y
-líneas) y los efectos de sonido se generan por código: el juego no usa imágenes externas, y el
-único audio externo es la música de fondo.
+All the art is drawn with raylib's functions (rectangles, circles, triangles and lines) and the
+sound effects are generated in code: the game uses no external images, and the only external
+audio is the background music.
 
-![Pelea contra el jefe en el nivel 5](docs/capturas/jefe.png)
+![Boss fight on level 5](docs/screenshots/boss.png)
 
-| Pantalla de inicio | Nivel 1 (tutorial) | Sigilo: te han visto |
+| Title screen | Level 1 (tutorial) | Stealth: you've been spotted |
 |---|---|---|
-| ![Inicio](docs/capturas/inicio.png) | ![Tutorial](docs/capturas/tutorial.png) | ![Sigilo](docs/capturas/sigilo.png) |
+| ![Title](docs/screenshots/title.png) | ![Tutorial](docs/screenshots/tutorial.png) | ![Stealth](docs/screenshots/stealth.png) |
 
-## Características
+## Features
 
-- **5 niveles** + pantallas de inicio, "Te abatieron", "Nivel completado" y victoria.
-- **Parkour:** aceleración suave, salto de 3.5 bloques con caída más pesada y **salto en pared**.
-- **Sigilo:** escenario oscuro; los guardias patrullan con una linterna cuyo cono se corta con las
-  paredes (raycast). Agachado te ven desde menos lejos y tus pasos no hacen ruido.
-- **Alerta compartida:** si un guardia te ve, todos van a tu última posición conocida (marcada con una X),
-  buscan unos segundos mirando a ambos lados y vuelven a patrullar.
-- **Combate:** disparas con el mouse; abates en silencio con **E** si el enemigo no te ve.
-- **Enemigos:**
-  - **Guardia:** pistola, muere de 1 disparo.
-  - **Pesado:** escopeta de 3 balas (arriba, centro y abajo), muere de 3 disparos.
-  - **Jefe (Comandante Krag):** 1.5 veces más grande, muere de 5 disparos, hace 5 de daño, no se le
-    puede abatir y una vez que te detecta no te olvida.
-- **Efectos:** destello del cañón, chispas, partículas, números de daño flotantes y temblor de cámara.
-- **Sonido:** 11 efectos generados por código y música de fondo synthwave (ver Créditos).
+- **5 levels** plus title, "Taken down", "Level complete" and victory screens.
+- **Parkour:** smooth acceleration, a 3.5-tile jump with a heavier fall, and **wall jumping**.
+- **Stealth:** a dark stage; guards patrol with a flashlight whose cone is cut by walls (raycast).
+  Crouched, they see you from less far away and your footsteps make no noise.
+- **Shared alert:** if a guard sees you, all of them head to your last known position (marked with an X),
+  search for a few seconds looking both ways, then go back to patrolling.
+- **Combat:** shoot with the mouse; take enemies down silently with **E** if they can't see you.
+- **Enemies:**
+  - **Guard:** pistol, dies from 1 shot.
+  - **Heavy:** shotgun firing 3 pellets (up, center and down), dies from 3 shots.
+  - **Boss (Commander Krag):** 1.5 times bigger, dies from 5 shots, deals 5 damage, can't be taken
+    down, and never forgets you once it spots you.
+- **Effects:** muzzle flash, sparks, particles, floating damage numbers and camera shake.
+- **Sound:** 11 sound effects generated in code and a synthwave background track (see Credits).
 
-## Controles
+## Controls
 
-| Acción | Tecla |
+| Action | Key |
 |---|---|
-| Moverse | **A / D** |
-| Saltar / salto en pared | **W** o **Espacio** |
-| Agacharse (te ven menos y no haces ruido) | **S** |
-| Apuntar | **Mouse** |
-| Disparar | **Click izquierdo** |
-| Abatir cuerpo a cuerpo (de cerca y sin que te vean) | **E** |
-| Reiniciar nivel | **R** |
-| Empezar / continuar | **Enter** |
+| Move | **A / D** |
+| Jump / wall jump | **W** or **Space** |
+| Crouch (harder to see, no footstep noise) | **S** |
+| Aim | **Mouse** |
+| Shoot | **Left click** |
+| Melee takedown (close and unseen) | **E** |
+| Restart level | **R** |
+| Start / continue | **Enter** |
 
-## Cómo jugar
+## How to play
 
-1. Encuentra al guardia que lleva la llave: al eliminarlo la suelta. En el nivel 5 la lleva el jefe.
-2. Recógela y toca la puerta. La puerta está **roja** sin llave y **verde** con ella.
-3. El indicador **ESTADO** (abajo a la izquierda) te dice si estás **OCULTO**, si te están
-   **BUSCANDO** o si te han **DETECTADO**. El color del cono significa lo mismo: amarillo, naranja o rojo.
-4. Tienes **15 de vida** y se recupera al empezar cada nivel. Los enemigos quitan 2 por golpe en los
-   niveles 1–2 y 3 en los niveles 3–5. Disparar hace ruido; abatir con E es silencioso.
+1. Find the guard carrying the key: it drops it when eliminated. On level 5 the boss carries it.
+2. Pick it up and touch the door. The door is **red** without the key and **green** with it.
+3. The **STATUS** indicator (bottom left) tells you whether you are **HIDDEN**, being **SEARCHED** for
+   or **DETECTED**. The cone color means the same thing: yellow, orange or red.
+4. You have **15 health**, refilled at the start of each level. Enemies deal 2 per hit on levels 1–2
+   and 3 on levels 3–5. Shooting makes noise; taking down with E is silent.
 
-**Consejo:** acércate **agachado** por la espalda para abatir sin que te oigan. Las cajas sirven de
-cobertura: agachado detrás de una, la linterna no te alcanza.
+**Tip:** sneak up **crouched** from behind to take enemies down without being heard. Boxes give
+cover: crouched behind one, the flashlight can't reach you.
 
-## Cómo compilar
+## How to build
 
-No hace falta instalar raylib: **CMake la descarga sola** la primera vez (con `FetchContent`).
-Necesitas conexión a internet en esa primera compilación.
+You don't need to install raylib: **CMake downloads it by itself** the first time (with
+`FetchContent`). You need an internet connection for that first build.
 
-### Requisitos
+### Requirements
 
-- Windows con **Visual Studio 2022 o posterior** y la carga de trabajo
-  **"Desarrollo para el escritorio con C++"** (incluye el compilador y CMake).
+- Windows with **Visual Studio 2022 or later** and the
+  **"Desktop development with C++"** workload (it includes the compiler and CMake).
 - Git.
 
-### Opción A — Visual Studio
+### Option A — Visual Studio
 
-1. *Archivo → Abrir → Carpeta…* y elige la carpeta del proyecto. Visual Studio detecta el
-   `CMakeLists.txt` y configura el proyecto (la primera vez tarda un poco porque descarga raylib).
-2. Arriba, en el selector de destino, elige **SombraYLlave.exe**.
-3. Pulsa **▶**.
+1. *File → Open → Folder…* and choose the project folder. Visual Studio detects the
+   `CMakeLists.txt` and configures the project (the first time takes a while because it downloads raylib).
+2. At the top, in the startup item selector, choose **SombraYLlave.exe**.
+3. Press **▶**.
 
-### Opción B — Terminal
+### Option B — Terminal
 
-Abre **"Developer PowerShell for VS"** (desde el menú Inicio; así `cmake` está disponible) en la
-carpeta del proyecto y ejecuta:
+Open **"Developer PowerShell for VS"** (from the Start menu, so that `cmake` is available) in the
+project folder and run:
 
 ```
 cmake -B build
 cmake --build build --config Release
 ```
 
-El juego queda en `build\Release\SombraYLlave.exe`.
+The game ends up in `build\Release\SombraYLlave.exe`.
 
-### Opciones de desarrollo
+### Development options
 
-El ejecutable acepta algunas opciones, útiles para probar o sacar capturas:
+The executable accepts a few options, useful for testing or taking screenshots:
 
-| Opción | Qué hace |
+| Option | What it does |
 |---|---|
-| `--nivel N` | Empieza directamente en el nivel N (1–5), sin pantalla de inicio |
-| `--pos COL FILA` | Coloca al jugador en ese bloque del mapa (junto con `--nivel`) |
-| `--captura archivo.png` | Guarda una captura tras 90 frames (1.5 s) y cierra el juego |
+| `--level N` | Starts directly on level N (1–5), skipping the title screen |
+| `--pos COL ROW` | Places the player on that map tile (together with `--level`) |
+| `--capture file.png` | Saves a screenshot after 90 frames (1.5 s) and closes the game |
 
-Ejemplo (así se sacó la captura del jefe):
+Example (this is how the boss screenshot was taken):
 
 ```
-build\Release\SombraYLlave.exe --nivel 5 --pos 45 17 --captura jefe.png
+build\Release\SombraYLlave.exe --level 5 --pos 45 17 --capture boss.png
 ```
 
-## Ajustar y modificar
+## Tweaking and modding
 
-- **`src/config.h`** reúne todos los números del juego: velocidades, salto, vida, daño por nivel,
-  cadencia de disparo, alcance y apertura de las linternas, oído de los guardias, datos del jefe y
-  del Pesado, nivel de oscuridad, etc.
-- **`src/levels.h`** contiene los 5 niveles como arrays de strings, un carácter por bloque de 48 px:
+- **`src/config.h`** gathers every number in the game: speeds, jump, health, damage per level,
+  fire rate, flashlight range and aperture, guard hearing, boss and Heavy stats, darkness level, etc.
+- **`src/levels.h`** holds the 5 levels as arrays of strings, one character per 48 px tile:
 
-| Carácter | Significado |
+| Character | Meaning |
 |---|---|
-| `.` | vacío |
-| `#` | bloque de metal |
-| `B` | caja (cobertura) |
-| `=` | plataforma (se atraviesa desde abajo) |
-| `P` | inicio del jugador |
-| `E` | guardia |
-| `H` | Pesado |
-| `J` | jefe |
-| `D` | puerta (marca el bloque de abajo; ocupa 2 de alto) |
-| `L` | lámpara de emergencia |
+| `.` | empty |
+| `#` | metal tile |
+| `B` | box (cover) |
+| `=` | platform (can be passed through from below) |
+| `P` | player start |
+| `E` | guard |
+| `H` | Heavy |
+| `X` | boss |
+| `D` | door (marks the bottom tile; it is 2 tiles tall) |
+| `L` | emergency lamp |
 
-Para diseñar: un salto sube como máximo 3.5 bloques (deja escalones de 3 como mucho) y los pozos
-para saltar entre paredes deben medir 2–3 bloques de ancho.
+When designing: a jump rises at most 3.5 tiles (keep steps at 3 tiles or less) and shafts for
+wall jumping should be 2–3 tiles wide.
 
-### Música de fondo propia
+### Background music
 
-Si pones un archivo **`assets/musica.ogg`** (o `assets/musica.mp3`) y vuelves a compilar, el juego
-lo reproduce en bucle como música de fondo. Si no hay ninguno, usa la música ambiental generada por
-código. Como el proyecto está en GitHub, usa solo música que puedas compartir (propia, libre de
-derechos o con una licencia que lo permita) e indica su autor en los créditos.
+The game plays **`assets/music.mp3`** (or `assets/music.ogg`) in a loop. If the file is missing, it
+falls back to an ambient track generated in code. To use a different song, replace the file and
+rebuild (CMake copies `assets/` next to the executable).
 
-## Estructura del código
+## Code structure
 
 ```
-CMakeLists.txt        configuración; descarga raylib con FetchContent
-src/main.cpp          bucle principal, lógica de la partida y orden de dibujo
-src/game.h            estado de una partida (jugador, enemigos, balas, llave...)
-src/config.h          constantes ajustables
-src/player.h/.cpp     movimiento, salto, salto en pared, agacharse, daño
-src/enemy.h/.cpp      guardias, Pesado y jefe: estados, visión, oído y ataques
-src/level.h/.cpp      carga de niveles, colisiones con la cuadrícula y raycast (DDA)
-src/levels.h          los 5 niveles
-src/combat.h/.cpp     balas
-src/lighting.h/.cpp   oscuridad en una RenderTexture recortada por las luces
-src/art.h/.cpp        todo el arte (soldados, escenario, fondo con parallax)
-src/effects.h/.cpp    chispas, partículas, números de daño, temblor de cámara
-src/hud.h/.cpp        HUD y pantallas
-src/audio.h/.cpp      sonidos y música generados por código
-assets/               música propia opcional (se copia junto al ejecutable)
-docs/capturas/        capturas para este README
+CMakeLists.txt        build configuration; downloads raylib with FetchContent
+src/main.cpp          main loop, game logic and drawing order
+src/game.h            state of a play session (player, enemies, bullets, key...)
+src/config.h          tunable constants
+src/player.h/.cpp     movement, jumping, wall jumping, crouching, damage
+src/enemy.h/.cpp      guards, Heavy and boss: states, vision, hearing and attacks
+src/level.h/.cpp      level loading, grid collisions and raycasting (DDA)
+src/levels.h          the 5 levels
+src/combat.h/.cpp     bullets
+src/lighting.h/.cpp   darkness in a RenderTexture, cut out by the lights
+src/art.h/.cpp        all the art (soldiers, stage, parallax background)
+src/effects.h/.cpp    sparks, particles, damage numbers, camera shake
+src/hud.h/.cpp        HUD and screens
+src/audio.h/.cpp      sound effects generated in code and music loading
+assets/               background music (copied next to the executable)
+docs/screenshots/     screenshots for this README
 ```
 
-## Créditos
+## Credits
 
-- **[raylib](https://github.com/raysan5/raylib)** — biblioteca para videojuegos creada por
-  Ramon Santamaria ([@raysan5](https://github.com/raysan5)) y colaboradores, con licencia zlib/libpng.
-- **Música de fondo:** "Slow Sci-Fi Synthwave Underscore" de **Cyberwave Orchestra**
-  ([Pixabay](https://pixabay.com/), Licencia de Contenido de Pixabay). Se incluye solo para la
-  entrega de esta tarea; no se distribuye por separado.
-- Arte y efectos de sonido originales, generados por código para este proyecto.
+- **[raylib](https://github.com/raysan5/raylib)** — a game programming library created by
+  Ramon Santamaria ([@raysan5](https://github.com/raysan5)) and contributors, under the zlib/libpng license.
+- **Background music:** "Slow Sci-Fi Synthwave Underscore" by **Cyberwave Orchestra**
+  ([Pixabay](https://pixabay.com/), Pixabay Content License). Included only for this course
+  assignment; it is not distributed separately.
+- Original art and sound effects, generated in code for this project.

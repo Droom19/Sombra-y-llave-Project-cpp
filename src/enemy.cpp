@@ -1,4 +1,4 @@
-// enemy.cpp — comportamiento de los enemigos.
+// enemy.cpp — enemy behavior.
 #include "enemy.h"
 #include <cmath>
 #include "config.h"
@@ -35,23 +35,23 @@ Enemy makeBoss(Vector2 feet) {
     e.fireInterval = cfg::BOSS_FIRE_INTERVAL;
     e.visionRange = cfg::BOSS_VISION_RANGE;
     e.visionAngle = cfg::BOSS_VISION_ANGLE;
-    e.facing = -1;   // mira hacia la entrada de su sala
+    e.facing = -1;   // faces the entrance of its room
     return e;
 }
 
-// Diferencia entre dos ángulos, normalizada a [-PI, PI]
+// Difference between two angles, normalized to [-PI, PI]
 static float angleDiff(float a, float b) {
     float d = std::fmod(a - b + 3 * PI, 2 * PI) - PI;
     return d;
 }
 
-// ¿El enemigo ve al jugador? Tiene que estar dentro del cono (alcance y apertura)
-// y con línea de visión directa (sin bloques en medio).
+// Can the enemy see the player? The player must be inside the cone (range and aperture)
+// with a direct line of sight (no tiles in between).
 static bool canSee(const Enemy& e, const Player& p, const Level& level) {
     float range = e.visionRange * (p.crouching ? cfg::CROUCH_VISION : 1.0f);
     float halfAngle = e.visionAngle * 0.5f * DEG2RAD;
     Vector2 eye = e.eye();
-    // Probamos dos puntos del jugador: la cabeza y el centro
+    // We test two points of the player: the head and the center
     Vector2 points[2] = {{p.box.x + p.box.width / 2, p.box.y + 6}, p.center()};
     for (Vector2 pt : points) {
         float dx = pt.x - eye.x, dy = pt.y - eye.y;
@@ -63,7 +63,7 @@ static bool canSee(const Enemy& e, const Player& p, const Level& level) {
     return false;
 }
 
-// ¿Puede seguir caminando hacia 'dir'? (no hay pared delante y hay suelo bajo el pie delantero)
+// Can it keep walking towards 'dir'? (no wall ahead and ground under the front foot)
 static bool canWalk(const Enemy& e, const Level& level, int dir) {
     if (level.touchingWall(e.box, dir)) return false;
     float frontX = (dir > 0) ? e.box.x + e.box.width + 2 : e.box.x - 2;
@@ -77,12 +77,12 @@ static void startSearch(Enemy& e) {
 }
 
 static void investigate(Enemy& e, Vector2 pos) {
-    if (e.state == EnemyState::Chase) return;   // si ya te ve, no hace falta
+    if (e.state == EnemyState::Chase) return;   // if it already sees you, no need
     e.state = EnemyState::Investigate;
     e.target = pos;
 }
 
-// Lógica de un solo enemigo (sin los avisos a los demás)
+// Logic of a single enemy (without warning the others)
 static void updateOne(Enemy& e, const Level& level, const Player& player, AlertInfo& alert, float dt) {
     float patrolSpeed = cfg::ENEMY_PATROL_SPEED * e.speedFactor;
     float chaseSpeed  = cfg::ENEMY_CHASE_SPEED  * e.speedFactor;
@@ -90,15 +90,15 @@ static void updateOne(Enemy& e, const Level& level, const Player& player, AlertI
 
     switch (e.state) {
     case EnemyState::Patrol:
-        if (e.glancing > 0) {                              // mirando por encima del hombro
+        if (e.glancing > 0) {                              // looking over its shoulder
             e.glancing -= dt;
-            if (e.glancing <= 0) e.facing = -e.facing;     // vuelve a mirar al frente
+            if (e.glancing <= 0) e.facing = -e.facing;     // looks forward again
         } else if (e.pauseTimer > 0) {
             e.pauseTimer -= dt;
-            if (e.pauseTimer <= 0) e.facing = -e.facing;   // termina la pausa: darse la vuelta
+            if (e.pauseTimer <= 0) e.facing = -e.facing;   // pause over: turn around
         } else if (canWalk(e, level, e.facing)) {
             e.vel.x = e.facing * patrolSpeed;
-            // De vez en cuando se para y mira hacia atrás
+            // Every now and then it stops and looks back
             e.glanceTimer -= dt;
             if (e.glanceTimer <= 0) {
                 e.glancing = cfg::GLANCE_TIME;
@@ -106,13 +106,13 @@ static void updateOne(Enemy& e, const Level& level, const Player& player, AlertI
                 e.glanceTimer = GetRandomValue((int)(cfg::GLANCE_MIN * 10), (int)(cfg::GLANCE_MAX * 10)) / 10.0f;
             }
         } else {
-            e.pauseTimer = cfg::ENEMY_TURN_PAUSE;          // llegó a un borde: esperar un poco
+            e.pauseTimer = cfg::ENEMY_TURN_PAUSE;          // reached an edge: wait a moment
         }
         break;
 
     case EnemyState::Chase: {
-        // Te perdió de vista: ir a donde te vio por última vez.
-        // (El jefe en alerta permanente no: sigue yendo hacia ti aunque no te vea.)
+        // Lost sight of you: go to where it last saw you.
+        // (Not the permanently alerted boss: it keeps coming at you even if it can't see you.)
         if (!e.seesPlayer && !e.bossAlerted) {
             investigate(e, alert.lastKnown);
             break;
@@ -121,13 +121,13 @@ static void updateOne(Enemy& e, const Level& level, const Player& player, AlertI
         float dx = pc.x - ec.x, dy = pc.y - ec.y;
         e.facing = dx > 0 ? 1 : -1;
         bool inMelee = std::fabs(dx) < cfg::MELEE_RANGE && std::fabs(dy) < cfg::MELEE_RANGE;
-        // Se acerca a ti mientras dispara; si te alcanza, golpea cuerpo a cuerpo
+        // Moves towards you while shooting; if it reaches you, it hits you in melee
         if (!inMelee && canWalk(e, level, e.facing)) e.vel.x = e.facing * chaseSpeed;
         e.fireTimer  -= dt;
         e.meleeTimer -= dt;
         if (inMelee) {
             if (e.meleeTimer <= 0) { e.wantsMelee = true; e.meleeTimer = cfg::MELEE_INTERVAL; }
-        } else if (e.fireTimer <= 0 && e.seesPlayer) {   // solo dispara si te ve
+        } else if (e.fireTimer <= 0 && e.seesPlayer) {   // only shoots if it can see you
             e.wantsShoot = true;
             e.fireTimer = e.fireInterval;
         }
@@ -138,7 +138,7 @@ static void updateOne(Enemy& e, const Level& level, const Player& player, AlertI
         float dx = e.target.x - e.center().x;
         int dir = dx > 0 ? 1 : -1;
         e.facing = dir;
-        // Llegó, o no puede seguir (pared o borde): se pone a buscar
+        // Arrived, or can't go on (wall or edge): start searching
         if (std::fabs(dx) < 20 || !canWalk(e, level, dir)) startSearch(e);
         else e.vel.x = dir * chaseSpeed;
         break;
@@ -152,17 +152,17 @@ static void updateOne(Enemy& e, const Level& level, const Player& player, AlertI
         break;
     }
 
-    // Gravedad y colisiones (igual que el jugador)
+    // Gravity and collisions (same as the player)
     e.vel.y = std::fmin(e.vel.y + cfg::GRAVITY_DOWN * dt, cfg::MAX_FALL);
     level.moveBox(e.box, e.vel, dt);
     if (e.vel.x != 0) e.animTime += dt;
 
-    // Hacia dónde apunta la linterna: al jugador si lo ve, si no al frente y algo hacia abajo
+    // Where the flashlight points: at the player if it sees you, otherwise forward and slightly down
     float forward = (e.facing > 0) ? cfg::VISION_TILT * DEG2RAD : PI - cfg::VISION_TILT * DEG2RAD;
     if (e.state == EnemyState::Chase) {
         Vector2 eye = e.eye(), pc = player.center();
         float toPlayer = std::atan2(pc.y - eye.y, pc.x - eye.x);
-        // Limitar a ±60° del frente para que no "gire la cabeza" de forma rara
+        // Limit to ±60° from forward so it doesn't "turn its head" weirdly
         float d = angleDiff(toPlayer, forward);
         float lim = 60 * DEG2RAD;
         e.lookAngle = forward + (d > lim ? lim : (d < -lim ? -lim : d));
@@ -170,7 +170,7 @@ static void updateOne(Enemy& e, const Level& level, const Player& player, AlertI
         e.lookAngle = forward;
     }
 
-    // Recalcular el cono recortado por las paredes (para dibujarlo y para la luz)
+    // Recompute the cone clipped by walls (for drawing it and for the light)
     e.cone.clear();
     float half = e.visionAngle * 0.5f * DEG2RAD;
     Vector2 eye = e.eye();
@@ -190,10 +190,10 @@ void updateEnemies(std::vector<Enemy>& enemies, const Level& level, const Player
         if (e.hurtTimer > 0) e.hurtTimer -= dt;
         if (e.muzzleTimer > 0) e.muzzleTimer -= dt;
         e.seesPlayer = canSee(e, player, level);
-        // Jefe en alerta permanente: te "ve" siempre que no haya un muro en medio
+        // Permanently alerted boss: it "sees" you whenever there's no wall in between
         if (e.isBoss && e.bossAlerted) e.seesPlayer = level.lineOfSight(e.eye(), player.center());
         if (e.seesPlayer) {
-            if (e.state != EnemyState::Chase) {   // te acaba de ver: tarda un poco en reaccionar
+            if (e.state != EnemyState::Chase) {   // just spotted you: takes a moment to react
                 e.fireTimer  = cfg::ENEMY_REACTION;
                 e.meleeTimer = cfg::ENEMY_REACTION;
                 e.justSpotted = true;
@@ -202,10 +202,10 @@ void updateEnemies(std::vector<Enemy>& enemies, const Level& level, const Player
             if (e.isBoss) e.bossAlerted = true;
             anyoneSees = true;
         }
-        if (e.bossAlerted) e.state = EnemyState::Chase;   // nunca vuelve a patrullar
+        if (e.bossAlerted) e.state = EnemyState::Chase;   // never goes back to patrolling
     }
 
-    // Si alguien te ve: se actualiza tu última posición y TODOS van hacia ella
+    // If anyone sees you: your last position is updated and EVERYONE heads there
     if (anyoneSees) {
         alert.lastKnown = player.center();
         for (Enemy& e : enemies)
@@ -232,8 +232,8 @@ void makeNoise(std::vector<Enemy>& enemies, AlertInfo& alert, Vector2 pos, float
 
 Color coneColor(const Enemy& e) {
     switch (e.state) {
-        case EnemyState::Chase:  return {255, 60, 50, 255};     // rojo: te ve
-        case EnemyState::Patrol: return {255, 230, 140, 255};   // amarillo: patrulla
-        default:                 return {255, 150, 40, 255};    // naranja: buscando
+        case EnemyState::Chase:  return {255, 60, 50, 255};     // red: sees you
+        case EnemyState::Patrol: return {255, 230, 140, 255};   // yellow: patrolling
+        default:                 return {255, 150, 40, 255};    // orange: searching
     }
 }

@@ -1,4 +1,4 @@
-// combat.cpp — movimiento y dibujo de las balas.
+// combat.cpp — bullet movement and drawing.
 #include "combat.h"
 #include <algorithm>
 #include <cmath>
@@ -30,7 +30,7 @@ void updateBullets(std::vector<Bullet>& bullets, const Level& level, float dt,
             b.alive = false;
         }
     }
-    // Borrar las balas muertas (idiom "erase-remove" de C++)
+    // Delete the dead bullets (the C++ "erase-remove" idiom)
     bullets.erase(std::remove_if(bullets.begin(), bullets.end(),
                                  [](const Bullet& b) { return !b.alive; }),
                   bullets.end());
@@ -38,7 +38,7 @@ void updateBullets(std::vector<Bullet>& bullets, const Level& level, float dt,
 
 void drawBullets(const std::vector<Bullet>& bullets) {
     for (const Bullet& b : bullets) {
-        // Un trazo corto en la dirección del movimiento
+        // A short streak in the direction of travel
         float len = std::hypot(b.vel.x, b.vel.y);
         Vector2 tail = {b.pos.x - b.vel.x / len * 14, b.pos.y - b.vel.y / len * 14};
         Color c = b.fromPlayer ? Color{140, 220, 255, 255} : Color{255, 90, 60, 255};

@@ -1,20 +1,20 @@
-// levels.h — los niveles como arrays de strings. Un carácter = un bloque de 48 px.
+// levels.h — the levels as arrays of strings. One character = one 48 px tile.
 //
-//   '.' vacío                 '#' bloque de metal        'B' caja (cobertura)
-//   '=' plataforma (se atraviesa desde abajo)
-//   'P' inicio del jugador    'E' guardia                'J' jefe
-//   'H' Pesado (más vida, escopeta de 3 balas)
-//   'D' puerta (marca el bloque de abajo; ocupa 2 de alto)
-//   'L' lámpara de emergencia (decorativa, da luz)
+//   '.' empty                 '#' metal tile             'B' box (cover)
+//   '=' platform (can be passed through from below)
+//   'P' player start          'E' guard                  'X' boss
+//   'H' Heavy (more health, 3-pellet shotgun)
+//   'D' door (marks the bottom tile; it is 2 tiles tall)
+//   'L' emergency lamp (decorative, gives light)
 //
-// Medidas útiles para diseñar (ver config.h):
-//   - Un salto sube como máximo 3.5 bloques -> escalones de 3 bloques como mucho.
-//   - Los pozos para saltar entre paredes deben medir 2-3 bloques de ancho.
+// Useful measurements for designing (see config.h):
+//   - A jump rises at most 3.5 tiles -> steps of 3 tiles at most.
+//   - Shafts for wall jumping should be 2-3 tiles wide.
 #pragma once
 #include <string>
 #include <vector>
 
-// NIVEL 1 — Tutorial (44 x 15 bloques = 2112 x 720 px)
+// LEVEL 1 — Tutorial (44 x 15 tiles = 2112 x 720 px)
 inline const std::vector<std::string> LEVEL_1 = {
     "############################################",
     "#.....L....................L............L..#",
@@ -33,7 +33,7 @@ inline const std::vector<std::string> LEVEL_1 = {
     "############################################",
 };
 
-// NIVEL 2 (56 x 20 bloques = 2688 x 960 px)
+// LEVEL 2 — Two corridors (56 x 20 tiles = 2688 x 960 px)
 inline const std::vector<std::string> LEVEL_2 = {
     "########################################################",
     "#.......L...............L...........L.............L....#",
@@ -57,7 +57,7 @@ inline const std::vector<std::string> LEVEL_2 = {
     "########################################################",
 };
 
-// NIVEL 3 — Torres y puente (58 x 18 bloques = 2784 x 864 px)
+// LEVEL 3 — Towers and bridge (58 x 18 tiles = 2784 x 864 px)
 inline const std::vector<std::string> LEVEL_3 = {
     "##########################################################",
     "#....L....................L.............L...........L....#",
@@ -79,7 +79,7 @@ inline const std::vector<std::string> LEVEL_3 = {
     "##########################################################",
 };
 
-// NIVEL 4 — Edificio de dos pisos (60 x 20 bloques = 2880 x 960 px)
+// LEVEL 4 — Two-story building (60 x 20 tiles = 2880 x 960 px)
 inline const std::vector<std::string> LEVEL_4 = {
     "############################################################",
     "#...L..........L..............L...............L.........L..#",
@@ -103,7 +103,7 @@ inline const std::vector<std::string> LEVEL_4 = {
     "############################################################",
 };
 
-// NIVEL 5 — Tres pisos y la sala del jefe (60 x 22 bloques = 2880 x 1056 px)
+// LEVEL 5 — Three floors and the boss room (60 x 22 tiles = 2880 x 1056 px)
 inline const std::vector<std::string> LEVEL_5 = {
     "############################################################",
     "#.....L...............L.............L......................#",
@@ -125,11 +125,11 @@ inline const std::vector<std::string> LEVEL_5 = {
     "#.......................................#..................#",
     "#........====...........................#...====...........#",
     "#........B.......................B......#......B...........#",
-    "#.P.....BB..E.......B.......E....B...H..#......B.....J....D#",
+    "#.P.....BB..E.......B.......E....B...H..#......B.....X....D#",
     "############################################################",
 };
 
-// Orden de los niveles del juego
+// Order of the game's levels
 inline const std::vector<const std::vector<std::string>*> LEVELS = {
     &LEVEL_1,
     &LEVEL_2,

@@ -1,10 +1,10 @@
-// lighting.h — oscuridad del escenario y luces que la "recortan".
+// lighting.h — the stage's darkness and the lights that "cut" through it.
 //
-// Cómo funciona:
-//   1) Pintamos una capa negra casi opaca en una textura del tamaño de la pantalla.
-//   2) Dibujamos las luces encima con un modo de mezcla especial que RESTA opacidad:
-//      donde hay luz, la capa negra se vuelve transparente.
-//   3) Dibujamos esa textura encima del juego.
+// How it works:
+//   1) We paint an almost opaque dark layer on a screen-sized texture.
+//   2) We draw the lights on top with a special blend mode that SUBTRACTS opacity:
+//      wherever there is light, the dark layer becomes transparent.
+//   3) We draw that texture on top of the game.
 #pragma once
 #include <vector>
 #include "raylib.h"
@@ -14,20 +14,20 @@ public:
     void init(int width, int height);
     void unload();
 
-    // Entre begin() y end() se dibujan las luces, en coordenadas del mundo
+    // Lights are drawn between begin() and end(), in world coordinates
     void begin(const Camera2D& cam, float darkness);
     void end();
 
-    // Luz redonda que se desvanece hacia el borde. 'strength' 0..1
+    // Round light that fades towards the edge. 'strength' 0..1
     void circle(Vector2 center, float radius, float strength);
-    // Luz en forma de cono: 'origin' y los puntos del borde ya recortados por las paredes
+    // Cone-shaped light: 'origin' plus the edge points already clipped by walls
     void cone(Vector2 origin, const std::vector<Vector2>& points, float range, float strength);
 
-    void draw() const;   // dibuja la capa de oscuridad sobre la pantalla
+    void draw() const;   // draws the darkness layer over the screen
 
 private:
     RenderTexture2D target{};
 };
 
-// Dibuja un cono con color que se desvanece con la distancia (se usa para teñir las linternas)
+// Draws a colored cone that fades with distance (used to tint the flashlights)
 void drawConeGradient(Vector2 origin, const std::vector<Vector2>& points, float range, Color color);

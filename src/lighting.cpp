@@ -1,4 +1,4 @@
-// lighting.cpp — implementación de la oscuridad con RenderTexture y mezcla personalizada.
+// lighting.cpp — darkness implemented with a RenderTexture and a custom blend mode.
 #include "lighting.h"
 #include <cmath>
 #include "config.h"
@@ -12,7 +12,7 @@ void Lighting::begin(const Camera2D& cam, float darkness) {
     ClearBackground({cfg::DARKNESS_RGB[0], cfg::DARKNESS_RGB[1], cfg::DARKNESS_RGB[2],
                      (unsigned char)(darkness * 255)});
     BeginMode2D(cam);
-    // Mezcla: resultado = destino * (1 - alfa de la luz).  La luz "borra" la oscuridad.
+    // Blending: result = destination * (1 - light alpha). The light "erases" the darkness.
     rlSetBlendFactors(RL_ZERO, RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD);
     BeginBlendMode(BLEND_CUSTOM);
 }
@@ -32,16 +32,16 @@ void Lighting::cone(Vector2 origin, const std::vector<Vector2>& points, float ra
 }
 
 void Lighting::draw() const {
-    // Las RenderTexture de OpenGL están "al revés" en vertical: por eso la altura negativa
+    // OpenGL RenderTextures are "upside down" vertically: that's why the height is negative
     Rectangle src = {0, 0, (float)target.texture.width, -(float)target.texture.height};
     DrawTextureRec(target.texture, src, {0, 0}, WHITE);
 }
 
 void drawConeGradient(Vector2 origin, const std::vector<Vector2>& pts, float range, Color color) {
     if (pts.size() < 2) return;
-    // Usamos rlgl directamente para poner un color distinto en cada vértice:
-    // en el origen la luz es fuerte y se apaga hacia el final del alcance.
-    rlDisableBackfaceCulling();   // así no importa el orden de los vértices
+    // We use rlgl directly to give each vertex a different color:
+    // the light is strong at the origin and fades towards the end of the range.
+    rlDisableBackfaceCulling();   // this way the vertex order doesn't matter
     rlBegin(RL_TRIANGLES);
     for (size_t i = 0; i + 1 < pts.size(); i++) {
         Vector2 a = pts[i], b = pts[i + 1];
@@ -55,8 +55,8 @@ void drawConeGradient(Vector2 origin, const std::vector<Vector2>& pts, float ran
         rlVertex2f(b.x, b.y);
     }
     rlEnd();
-    // raylib junta los dibujos en "lotes" y los envía después. Forzamos el envío ahora,
-    // antes de reactivar el culling; si no, los triángulos se descartarían igualmente.
+    // raylib groups drawing into "batches" and sends them later. We force the send now,
+    // before re-enabling culling; otherwise the triangles would be discarded anyway.
     rlDrawRenderBatchActive();
     rlEnableBackfaceCulling();
 }

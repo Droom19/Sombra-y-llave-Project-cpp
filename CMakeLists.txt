@@ -1,5 +1,5 @@
-# CMakeLists.txt — configuración del proyecto "Sombra y Llave"
-# CMake descarga raylib automáticamente (FetchContent), así que no hay que instalar nada a mano.
+# CMakeLists.txt — build configuration for "Sombra y Llave"
+# CMake downloads raylib automatically (FetchContent), so nothing has to be installed by hand.
 cmake_minimum_required(VERSION 3.20)
 project(SombraYLlave LANGUAGES C CXX)
 
@@ -8,7 +8,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # --- raylib -----------------------------------------------------------------
 include(FetchContent)
-set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)  # no compilar los ejemplos de raylib
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)  # don't build the raylib examples
 set(BUILD_GAMES    OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
     raylib
@@ -18,17 +18,17 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(raylib)
 
-# --- nuestro juego ----------------------------------------------------------
+# --- our game ----------------------------------------------------------------
 file(GLOB GAME_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp)
 add_executable(SombraYLlave ${GAME_SOURCES})
 target_link_libraries(SombraYLlave PRIVATE raylib)
 
-# Copiar la carpeta assets/ (música propia, opcional) junto al ejecutable después de compilar
+# Copy the assets/ folder (background music) next to the executable after building
 add_custom_command(TARGET SombraYLlave POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:SombraYLlave>/assets)
 
 if (MSVC)
-    target_compile_options(SombraYLlave PRIVATE /W3 /utf-8)  # /utf-8: acentos bien en el código
-    # Que Visual Studio arranque este proyecto al darle ▶
+    target_compile_options(SombraYLlave PRIVATE /W3 /utf-8)  # /utf-8: source files are read as UTF-8
+    # Make Visual Studio run this project when you press ▶
     set_property(DIRECTORY ${CMAKE_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT SombraYLlave)
 endif()

@@ -1,4 +1,4 @@
-// game.h — el estado completo de una partida (lo usan main.cpp y hud.cpp).
+// game.h — the full state of a play session (used by main.cpp and hud.cpp).
 #pragma once
 #include <string>
 #include <vector>
@@ -10,15 +10,15 @@
 #include "lighting.h"
 #include "player.h"
 
-// La llave: la lleva un enemigo, puede estar tirada en el mapa (cae con gravedad) o en tus manos
+// The key: an enemy carries it; it can lie on the map (falling with gravity) or be in your hands
 struct Key {
     Rectangle box{0, 0, 20, 20};
     Vector2   vel{0, 0};
-    bool onMap   = false;   // visible en el mundo
-    bool carried = false;   // la tiene el jugador
+    bool onMap   = false;   // visible in the world
+    bool carried = false;   // the player has it
 };
 
-// Pantallas del juego
+// Game screens
 enum class Screen { Title, Playing, Dead, LevelComplete, Victory };
 
 struct Game {
@@ -32,11 +32,11 @@ struct Game {
     AlertInfo alert;
     Lighting  lighting;
     Effects   fx;
-    Camera2D camera{};          // cámara que sigue al jugador
-    Camera2D renderCam{};       // la misma + temblor (es la que se usa para dibujar)
-    float  levelTime = 0;       // segundos jugados en este nivel
-    int    takedownTarget = -1; // enemigo que puedes abatir ahora con E (-1 = ninguno)
-    std::string message;        // aviso temporal en pantalla
+    Camera2D camera{};          // camera that follows the player
+    Camera2D renderCam{};       // the same one + shake (this is the one used for drawing)
+    float  levelTime = 0;       // seconds played in this level
+    int    takedownTarget = -1; // enemy you can take down with E right now (-1 = none)
+    std::string message;        // temporary on-screen message
     float  messageTimer = 0;
-    bool   tutorialDone[6] = {}; // pasos completados del tutorial (nivel 1)
+    bool   tutorialDone[6] = {}; // completed tutorial steps (level 1)
 };

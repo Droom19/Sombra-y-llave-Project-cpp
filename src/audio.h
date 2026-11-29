@@ -1,14 +1,14 @@
-// audio.h — sonidos generados por código (sin archivos externos).
+// audio.h — sound effects generated in code (no external files).
 //
-// Uso:  playSound("disparo");      playSound("alerta", 0.5f);
-// Nombres: disparo, disparo_enemigo, escopeta, impacto, golpe, dano, alerta,
-//          llave, puerta, eliminado, jefe_derrotado
+// Usage:  playSound("shoot");      playSound("alert", 0.5f);
+// Names: shoot, enemy_shoot, shotgun, impact, hit, hurt, alert,
+//        key, door, enemy_down, boss_down
 //
-// Música: si existe assets/musica.ogg (o .mp3) se usa en bucle; si no, se genera una ambiental.
+// Music: if assets/music.ogg (or .mp3) exists it is looped; otherwise an ambient track is generated.
 #pragma once
 #include <string>
 
-void initAudio();      // después de InitAudioDevice()
-void unloadAudio();    // antes de CloseAudioDevice()
-void updateAudio();    // cada frame (mantiene la música sonando)
+void initAudio();      // after InitAudioDevice()
+void unloadAudio();    // before CloseAudioDevice()
+void updateAudio();    // every frame (keeps the music playing)
 void playSound(const std::string& name, float volume = 1.0f);

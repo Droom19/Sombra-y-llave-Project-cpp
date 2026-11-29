@@ -1,4 +1,4 @@
-// combat.h — balas del jugador y de los enemigos.
+// combat.h — player and enemy bullets.
 #pragma once
 #include <vector>
 #include "raylib.h"
@@ -8,17 +8,17 @@ class Level;
 struct Bullet {
     Vector2 pos{0, 0};
     Vector2 vel{0, 0};
-    bool  fromPlayer = false;  // quién disparó (las balas no dañan a su propio bando)
+    bool  fromPlayer = false;  // who fired it (bullets don't hurt their own side)
     int   damage = 0;
-    float life   = 2.0f;       // segundos antes de desaparecer
+    float life   = 2.0f;       // seconds before it disappears
     bool  alive  = true;
 };
 
-// Crea una bala que sale de 'from' con ángulo 'angle' (radianes)
+// Creates a bullet that leaves 'from' at angle 'angle' (radians)
 Bullet makeBullet(Vector2 from, float angle, float speed, bool fromPlayer, int damage);
 
-// Mueve las balas y elimina las que chocan con un muro o caducan.
-// En 'wallHits' se guardan los puntos donde alguna bala pegó contra un muro (para las chispas).
+// Moves the bullets and removes those that hit a wall or expire.
+// 'wallHits' receives the points where a bullet hit a wall (for the sparks).
 void updateBullets(std::vector<Bullet>& bullets, const Level& level, float dt,
                    std::vector<Vector2>& wallHits);
 
