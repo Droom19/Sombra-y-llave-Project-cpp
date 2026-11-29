@@ -1,0 +1,6 @@
+# Carpetas de compilación (no se suben a GitHub)
+build/
+out/
+.vs/
+CMakeSettings.json.user
+*.user
