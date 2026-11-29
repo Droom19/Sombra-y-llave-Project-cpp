@@ -42,7 +42,15 @@ struct Game {
     int    takedownTarget = -1; // enemigo que puedes abatir ahora con E (-1 = ninguno)
     std::string message;        // aviso temporal en pantalla
     float  messageTimer = 0;
+    bool   tutorialDone[6] = {}; // pasos completados del tutorial (nivel 1)
 };
+
+// Índice del jefe en g.enemies (-1 si el nivel no tiene)
+static int bossIndex(const Game& g) {
+    for (int i = 0; i < (int)g.enemies.size(); i++)
+        if (g.enemies[i].isBoss) return i;
+    return -1;
+}
 
 static void showMessage(Game& g, const std::string& text) {
     g.message = text;
@@ -65,10 +73,16 @@ static void startLevel(Game& g, int index) {
         e.fireInterval = cfg::ENEMY_FIRE_INTERVAL[li];
         g.enemies.push_back(e);
     }
-    // Un enemigo elegido al azar lleva la llave
+    // La llave: en el nivel del jefe la lleva él; si no, un enemigo elegido al azar
     g.key = Key{};
-    if (!g.enemies.empty())
+    if (g.level.hasBoss) {
+        Enemy boss = makeBoss(g.level.bossSpawn);
+        boss.hasKey = true;
+        g.enemies.push_back(boss);
+    } else if (!g.enemies.empty()) {
         g.enemies[GetRandomValue(0, (int)g.enemies.size() - 1)].hasKey = true;
+    }
+    for (bool& done : g.tutorialDone) done = false;
 
     g.bullets.clear();
     g.alert = AlertInfo{};
@@ -83,6 +97,8 @@ static void startLevel(Game& g, int index) {
 static void killEnemy(Game& g, int i) {
     Enemy& e = g.enemies[i];
     e.alive = false;
+    g.tutorialDone[3] = true;   // tutorial: "abatir"
+    if (e.isBoss) showMessage(g, "¡Jefe derrotado!");
     if (e.hasKey) {
         e.hasKey = false;
         g.key.onMap = true;
@@ -132,7 +148,11 @@ static void updatePlaying(Game& g, float dt) {
         p.shootCooldown = cfg::PLAYER_FIRE_COOLDOWN;
         p.muzzleTimer = 0.06f;
         makeNoise(g.enemies, g.alert, p.center(), cfg::NOISE_RADIUS);
+        g.tutorialDone[2] = true;   // tutorial: "disparar"
     }
+    // Tutorial: "moverte" y "saltar"
+    if (std::fabs(p.vel.x) > 20 && p.onGround) g.tutorialDone[0] = true;
+    if (in.jumpPressed) g.tutorialDone[1] = true;
 
     // --- Abatir con E (silencioso) ---
     g.takedownTarget = findTakedownTarget(g);
@@ -159,11 +179,19 @@ static void updatePlaying(Game& g, float dt) {
     for (Bullet& b : g.bullets) {
         if (b.fromPlayer) {
             for (int i = 0; i < (int)g.enemies.size(); i++) {
-                if (g.enemies[i].alive && CheckCollisionPointRec(b.pos, g.enemies[i].box)) {
+                Enemy& e = g.enemies[i];
+                if (!e.alive || !CheckCollisionPointRec(b.pos, e.box)) continue;
+                b.alive = false;
+                if (e.isBoss) {
+                    // El jefe aguanta: cada disparo le quita BOSS_SHOT_DAMAGE y lo pone en alerta
+                    e.hp -= cfg::BOSS_SHOT_DAMAGE;
+                    e.hurtTimer = 0.15f;
+                    e.bossAlerted = true;
+                    if (e.hp <= 0) killEnemy(g, i);
+                } else {
                     killEnemy(g, i);   // un disparo elimina a un enemigo normal
-                    b.alive = false;
-                    break;
                 }
+                break;
             }
         } else if (CheckCollisionPointRec(b.pos, p.box)) {
             p.takeDamage(b.damage, b.pos);
@@ -178,6 +206,7 @@ static void updatePlaying(Game& g, float dt) {
         if (CheckCollisionRecs(p.box, g.key.box)) {
             g.key.onMap = false;
             g.key.carried = true;
+            g.tutorialDone[4] = true;   // tutorial: "recoger la llave"
             showMessage(g, "¡Tienes la llave! Ve a la puerta");
         }
     }
@@ -248,9 +277,12 @@ static void drawWorld(const Game& g) {
     // Enemigos y jugador provisionales (el arte llega en la Fase 6)
     for (const Enemy& e : g.enemies) {
         if (!e.alive) continue;
-        DrawRectangleRec(e.box, {170, 40, 40, 255});
+        Color body = e.isBoss ? Color{110, 20, 25, 255} : Color{170, 40, 40, 255};  // jefe: rojo oscuro
+        if (e.hurtTimer > 0) body = WHITE;                                          // destello al recibir un disparo
+        DrawRectangleRec(e.box, body);
+        if (e.isBoss) DrawRectangleLinesEx(e.box, 3, GOLD);                         // detalles dorados
         Vector2 gp = e.gunPos();
-        DrawLineEx({gp.x - e.facing * 14.0f, gp.y}, gp, 4, DARKGRAY);
+        DrawLineEx({gp.x - e.facing * 14 * e.scale(), gp.y}, gp, 4 * e.scale(), DARKGRAY);
     }
 
     const Player& p = g.player;
@@ -283,9 +315,10 @@ static void drawOverDarkness(const Game& g) {
     for (const Enemy& e : g.enemies) {
         if (!e.alive) continue;
         Color eyeColor = (e.state == EnemyState::Chase) ? Color{255, 60, 40, 255} : Color{255, 200, 80, 255};
-        float x = e.box.x + e.box.width / 2 + e.facing * 6.0f, y = e.box.y + 12;
-        DrawCircleV({x - 3, y}, 2.2f, eyeColor);
-        DrawCircleV({x + 3, y}, 2.2f, eyeColor);
+        Vector2 eye = e.eye();
+        float s = e.scale();
+        DrawCircleV({eye.x - 3 * s, eye.y - 2 * s}, 2.2f * s, eyeColor);
+        DrawCircleV({eye.x + 3 * s, eye.y - 2 * s}, 2.2f * s, eyeColor);
     }
     drawBullets(g.bullets);   // las balas brillan
 
@@ -336,6 +369,35 @@ static void drawOverlay(const char* title, Color titleColor, const char* line1, 
     drawCenteredText(line2, 395, 22, LIGHTGRAY);
 }
 
+// Panel del tutorial (nivel 1): cada paso se marca con ✓ al cumplirlo
+static void drawTutorial(const Game& g) {
+    static const char* steps[6] = {
+        "A / D para moverte",
+        "W / Espacio para saltar (también en paredes)",
+        "Mouse para apuntar y click izquierdo para disparar",
+        "Acércate sin que te vea y presiona E para abatir",
+        "Recoge la llave",
+        "Ve a la puerta",
+    };
+    int x = 20, y = 16, w = 500, h = 6 * 26 + 56;
+    DrawRectangle(x, y, w, h, Fade(BLACK, 0.6f));
+    DrawRectangleLines(x, y, w, h, {120, 220, 200, 160});
+    DrawText("TUTORIAL", x + 12, y + 10, 20, {120, 220, 200, 255});
+    for (int i = 0; i < 6; i++) {
+        int ly = y + 40 + i * 26;
+        bool done = g.tutorialDone[i];
+        // Casilla con una marca ✓ dibujada con dos líneas (la fuente por defecto no tiene ✓)
+        DrawRectangleLines(x + 12, ly, 16, 16, done ? Color{80, 220, 120, 255} : GRAY);
+        if (done) {
+            DrawLineEx({(float)x + 15, (float)ly + 8}, {(float)x + 19, (float)ly + 13}, 3, {80, 220, 120, 255});
+            DrawLineEx({(float)x + 19, (float)ly + 13}, {(float)x + 26, (float)ly + 2}, 3, {80, 220, 120, 255});
+        }
+        DrawText(steps[i], x + 38, ly, 18, done ? Color{130, 150, 140, 255} : RAYWHITE);
+    }
+    DrawText("Evita su linterna. Si te ve, te ataca (2 de daño por golpe)",
+             x + 12, y + h + 8, 18, {255, 200, 90, 255});
+}
+
 static void drawHUD(const Game& g) {
     const Player& p = g.player;
     // Vida (abajo a la izquierda)
@@ -355,15 +417,33 @@ static void drawHUD(const Game& g) {
     float seconds = g.levelTime - minutes * 60;
     drawCenteredText(TextFormat("%02d:%04.1f", minutes, seconds), 16, 28, RAYWHITE);
 
-    // Nivel, enemigos y llave (arriba a la derecha)
-    int alive = 0;
-    for (const Enemy& e : g.enemies) if (e.alive) alive++;
-    int rx = cfg::SCREEN_W - 240;
+    // Nivel, enemigos y llave (arriba a la derecha). El jefe se cuenta aparte.
+    int alive = 0, total = 0;
+    for (const Enemy& e : g.enemies) {
+        if (e.isBoss) continue;
+        total++;
+        if (e.alive) alive++;
+    }
+    int bi = bossIndex(g);
+    int rx = cfg::SCREEN_W - 260;
     DrawText(TextFormat("NIVEL %d / %d", g.levelIndex + 1, (int)LEVELS.size()), rx, 16, 22, RAYWHITE);
-    DrawText(TextFormat("ENEMIGOS %d / %d", alive, (int)g.enemies.size()), rx, 44, 20, RAYWHITE);
+    DrawText(TextFormat("ENEMIGOS %d / %d%s", alive, total,
+                        (bi >= 0 && g.enemies[bi].alive) ? " + JEFE" : ""), rx, 44, 20, RAYWHITE);
     DrawText(g.key.carried ? "LLAVE: SÍ" : "LLAVE: no", rx, 70, 20, g.key.carried ? GOLD : GRAY);
 
-    if (g.messageTimer > 0) drawCenteredText(g.message.c_str(), 120, 30, RAYWHITE);
+    // Barra del jefe (arriba al centro, debajo del tiempo)
+    if (bi >= 0 && g.enemies[bi].alive) {
+        const Enemy& boss = g.enemies[bi];
+        int bw = 420, bx = cfg::SCREEN_W / 2 - bw / 2, by = 64;
+        drawCenteredText(cfg::BOSS_NAME, by - 2, 18, {230, 190, 90, 255});
+        DrawRectangle(bx, by + 20, bw, 14, {50, 10, 10, 255});
+        DrawRectangle(bx, by + 20, bw * boss.hp / cfg::BOSS_HP, 14, {200, 30, 30, 255});
+        DrawRectangleLines(bx, by + 20, bw, 14, GOLD);
+        DrawText(TextFormat("%d / %d", boss.hp, cfg::BOSS_HP), bx + bw + 10, by + 18, 18, RAYWHITE);
+    }
+
+    if (g.levelIndex == 0) drawTutorial(g);
+    if (g.messageTimer > 0) drawCenteredText(g.message.c_str(), 150, 30, RAYWHITE);
 }
 
 static void drawScreens(const Game& g) {

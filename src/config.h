@@ -60,6 +60,18 @@ constexpr float MELEE_INTERVAL      = 0.8f;   // segundos entre golpes
 constexpr int   ENEMY_DAMAGE[5]        = {2, 2, 3, 3, 3};               // daño por golpe (dpg)
 constexpr float ENEMY_FIRE_INTERVAL[5] = {1.2f, 1.05f, 0.9f, 0.75f, 0.6f}; // segundos entre disparos
 
+// --- Jefe (nivel 5) ----------------------------------------------------------
+constexpr const char* BOSS_NAME   = "COMANDANTE KRAG";
+constexpr float BOSS_W            = ENEMY_W * 1.5f;   // 1.5 veces más grande
+constexpr float BOSS_H            = ENEMY_H * 1.5f;
+constexpr int   BOSS_HP           = 20;
+constexpr int   BOSS_SHOT_DAMAGE  = 4;      // lo que le quita cada disparo tuyo (5 disparos)
+constexpr int   BOSS_DAMAGE       = 5;      // su daño por disparo o golpe
+constexpr float BOSS_FIRE_INTERVAL = 1.0f;  // segundos entre sus disparos
+constexpr float BOSS_SPEED_FACTOR = 0.8f;   // armadura pesada: algo más lento
+constexpr float BOSS_VISION_RANGE = 380.0f; // linterna más larga...
+constexpr float BOSS_VISION_ANGLE = 70.0f;  // ...y más ancha
+
 // --- Visión (linterna) -----------------------------------------------------
 constexpr float VISION_RANGE    = 260.0f;     // alcance del cono (px)
 constexpr float VISION_ANGLE    = 48.0f;      // apertura total del cono (grados)

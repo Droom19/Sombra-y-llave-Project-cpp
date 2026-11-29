@@ -2,6 +2,7 @@
 #pragma once
 #include <vector>
 #include "raylib.h"
+#include "config.h"
 
 class Level;
 struct Player;
@@ -39,11 +40,18 @@ struct Enemy {
     float fireTimer = 0, meleeTimer = 0;
     bool  wantsShoot = false, wantsMelee = false;
 
+    // Jefe
+    int   hp = 1;                          // los normales mueren de un disparo
+    bool  bossAlerted = false;             // el jefe, una vez te detecta, no te olvida
+    float hurtTimer = 0;                   // parpadeo al recibir un disparo
+
     std::vector<Vector2> cone;             // puntos del cono ya recortado por las paredes
 
-    Vector2 eye()    const { return {box.x + box.width / 2 + facing * 6.0f, box.y + 14}; }
+    // Posiciones proporcionales al tamaño (así sirven para el jefe, que es 1.5x más grande)
+    float   scale()  const { return box.height / cfg::ENEMY_H; }
+    Vector2 eye()    const { return {box.x + box.width / 2 + facing * 6 * scale(), box.y + 14 * scale()}; }
     Vector2 center() const { return {box.x + box.width / 2, box.y + box.height / 2}; }
-    Vector2 gunPos() const { return {box.x + box.width / 2 + facing * 20.0f, box.y + 24}; }
+    Vector2 gunPos() const { return {box.x + box.width / 2 + facing * 20 * scale(), box.y + 24 * scale()}; }
 };
 
 // Información compartida por todos los enemigos sobre dónde estás
@@ -53,6 +61,7 @@ struct AlertInfo {
 };
 
 Enemy makeEnemy(Vector2 feet, float speedFactor);
+Enemy makeBoss(Vector2 feet);
 
 // Actualiza todos los enemigos. Si alguno te ve, avisa a los demás.
 void updateEnemies(std::vector<Enemy>& enemies, const Level& level, const Player& player,

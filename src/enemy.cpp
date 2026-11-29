@@ -15,6 +15,19 @@ Enemy makeEnemy(Vector2 feet, float speedFactor) {
     return e;
 }
 
+Enemy makeBoss(Vector2 feet) {
+    Enemy e = makeEnemy(feet, cfg::BOSS_SPEED_FACTOR);
+    e.box = {feet.x - cfg::BOSS_W / 2, feet.y - cfg::BOSS_H, cfg::BOSS_W, cfg::BOSS_H};
+    e.isBoss = true;
+    e.hp = cfg::BOSS_HP;
+    e.damage = cfg::BOSS_DAMAGE;
+    e.fireInterval = cfg::BOSS_FIRE_INTERVAL;
+    e.visionRange = cfg::BOSS_VISION_RANGE;
+    e.visionAngle = cfg::BOSS_VISION_ANGLE;
+    e.facing = -1;   // mira hacia la entrada de su sala
+    return e;
+}
+
 // Diferencia entre dos ángulos, normalizada a [-PI, PI]
 static float angleDiff(float a, float b) {
     float d = std::fmod(a - b + 3 * PI, 2 * PI) - PI;
@@ -77,7 +90,9 @@ static void updateOne(Enemy& e, const Level& level, const Player& player, AlertI
         break;
 
     case EnemyState::Chase: {
-        if (!e.seesPlayer) {                // te perdió de vista: ir a donde te vio por última vez
+        // Te perdió de vista: ir a donde te vio por última vez.
+        // (El jefe en alerta permanente no: sigue yendo hacia ti aunque no te vea.)
+        if (!e.seesPlayer && !e.bossAlerted) {
             investigate(e, alert.lastKnown);
             break;
         }
@@ -91,7 +106,7 @@ static void updateOne(Enemy& e, const Level& level, const Player& player, AlertI
         e.meleeTimer -= dt;
         if (inMelee) {
             if (e.meleeTimer <= 0) { e.wantsMelee = true; e.meleeTimer = cfg::MELEE_INTERVAL; }
-        } else if (e.fireTimer <= 0) {
+        } else if (e.fireTimer <= 0 && e.seesPlayer) {   // solo dispara si te ve
             e.wantsShoot = true;
             e.fireTimer = e.fireInterval;
         }
@@ -151,15 +166,20 @@ void updateEnemies(std::vector<Enemy>& enemies, const Level& level, const Player
     for (Enemy& e : enemies) {
         if (!e.alive) continue;
         e.wantsShoot = e.wantsMelee = false;
+        if (e.hurtTimer > 0) e.hurtTimer -= dt;
         e.seesPlayer = canSee(e, player, level);
+        // Jefe en alerta permanente: te "ve" siempre que no haya un muro en medio
+        if (e.isBoss && e.bossAlerted) e.seesPlayer = level.lineOfSight(e.eye(), player.center());
         if (e.seesPlayer) {
             if (e.state != EnemyState::Chase) {   // te acaba de ver: tarda un poco en reaccionar
                 e.fireTimer  = cfg::ENEMY_REACTION;
                 e.meleeTimer = cfg::ENEMY_REACTION;
             }
             e.state = EnemyState::Chase;
+            if (e.isBoss) e.bossAlerted = true;
             anyoneSees = true;
         }
+        if (e.bossAlerted) e.state = EnemyState::Chase;   // nunca vuelve a patrullar
     }
 
     // Si alguien te ve: se actualiza tu última posición y TODOS van hacia ella
