@@ -3,6 +3,7 @@
 // A digital sound is a list of numbers (samples) between -1 and 1, 44100 per second.
 // Each sound is defined by a function f(t) that gives the value of the wave at time t.
 #include "audio.h"
+#include "embedded.h"
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -65,8 +66,16 @@ void addSound(const std::string& name, float seconds, const std::function<float(
     sounds[name] = set;
 }
 
-// Custom music: if there is assets/music.ogg (or .mp3) next to the executable, use it.
-// Returns false if there is no file or it couldn't be loaded.
+// Starts the loaded music in a loop
+void playLoadedMusic() {
+    music.looping = true;
+    SetMusicVolume(music, 0.45f);
+    PlayMusicStream(music);
+}
+
+// Custom music: first a file next to the executable (assets/music.ogg or .mp3),
+// then the music embedded inside the .exe (see resources.rc).
+// Returns false if neither is available.
 bool loadCustomMusic() {
     const char* names[] = {"assets/music.ogg", "assets/music.mp3"};
     for (const char* name : names) {
@@ -74,10 +83,17 @@ bool loadCustomMusic() {
         if (!FileExists(path.c_str())) continue;
         music = LoadMusicStream(path.c_str());
         if (!IsMusicValid(music)) continue;
-        music.looping = true;
-        SetMusicVolume(music, 0.45f);
-        PlayMusicStream(music);
+        playLoadedMusic();
         return true;
+    }
+    const unsigned char* data = nullptr;
+    int size = 0;
+    if (getEmbeddedMusic(&data, &size)) {
+        music = LoadMusicStreamFromMemory(".mp3", data, size);
+        if (IsMusicValid(music)) {
+            playLoadedMusic();
+            return true;
+        }
     }
     return false;
 }

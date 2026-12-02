@@ -11,6 +11,18 @@ audio is the background music.
 
 ![Boss fight on level 5](docs/screenshots/boss.png)
 
+## Download and play (no installation)
+
+1. Go to **[Releases](https://github.com/Droom19/Sombra-y-llave-Project-cpp/releases/latest)** and
+   download **`SombraYLlave-Windows.zip`**.
+2. Unzip it and double-click **`SombraYLlave.exe`**.
+
+That's it: no Visual Studio, compiler, Git or extra libraries needed. It is a single file with the
+music inside. It runs on Windows 10/11 (64-bit) with graphics drivers that support OpenGL 3.3.
+
+If Windows shows *"Windows protected your PC"*, click **More info → Run anyway** (it appears because
+the game is not digitally signed).
+
 | Title screen | Level 1 (tutorial) | Stealth: you've been spotted |
 |---|---|---|
 | ![Title](docs/screenshots/title.png) | ![Tutorial](docs/screenshots/tutorial.png) | ![Stealth](docs/screenshots/stealth.png) |
@@ -59,14 +71,18 @@ cover: crouched behind one, the flashlight can't reach you.
 
 ## How to build
 
-You don't need to install raylib: **CMake downloads it by itself** the first time (with
-`FetchContent`). You need an internet connection for that first build.
+*Only needed if you want to compile the game yourself; to just play it, see "Download and play".*
+
+You don't need to install raylib: **CMake downloads it by itself** as a .zip the first time
+(with `FetchContent`, no Git required). You need an internet connection for that first build.
 
 ### Requirements
 
 - Windows with **Visual Studio 2022 or later** and the
   **"Desktop development with C++"** workload (it includes the compiler and CMake).
-- Git.
+
+The Release build links the C++ runtime statically and embeds the music, so the resulting
+`SombraYLlave.exe` can be copied to any Windows PC and run on its own.
 
 ### Option A — Visual Studio
 
@@ -127,9 +143,10 @@ wall jumping should be 2–3 tiles wide.
 
 ### Background music
 
-The game plays **`assets/music.mp3`** (or `assets/music.ogg`) in a loop. If the file is missing, it
-falls back to an ambient track generated in code. To use a different song, replace the file and
-rebuild (CMake copies `assets/` next to the executable).
+`assets/music.mp3` is **embedded inside the .exe** when building (see `src/resources.rc`).
+If a file `assets/music.mp3` (or `.ogg`) is placed next to the executable, that one is played
+instead, so the song can be swapped without recompiling. If neither exists, the game falls back to
+an ambient track generated in code.
 
 ## Code structure
 
@@ -148,7 +165,9 @@ src/art.h/.cpp        all the art (soldiers, stage, parallax background)
 src/effects.h/.cpp    sparks, particles, damage numbers, camera shake
 src/hud.h/.cpp        HUD and screens
 src/audio.h/.cpp      sound effects generated in code and music loading
-assets/               background music (copied next to the executable)
+src/embedded.h/.cpp   reads the music embedded inside the .exe (Windows resource API)
+src/resources.rc      list of files embedded inside the .exe
+assets/               background music (embedded in the .exe and copied next to it)
 docs/screenshots/     screenshots for this README
 ```
 
